@@ -150,6 +150,9 @@ class Agent:
             "safety": {
                 "physical_actuation": "disabled",
                 "human_oversight": True,
-                "external_tools_used": (["web_search"] if sources else []) + (["bounded_cloudflare_tools"] if provider_metadata.get("tool_calls", 0) else []),
+                "external_tools_used": (
+                    (["web_search"] if sources else [])
+                    + (["bounded_cloudflare_tools"] if provider_metadata.get("tool_calls", 0) else [])
+                ),
             },
         }
