@@ -419,6 +419,7 @@ async function handleChat(request, env, agentMode = false, skipSecurity = false)
   const maxTokens = Number.isInteger(payload.max_output_tokens)
     ? Math.max(128, Math.min(MAX_OUTPUT_TOKENS, payload.max_output_tokens))
     : 4096;
+  const trustedServerPrompt = typeof payload.system_prompt === "string" ? payload.system_prompt.slice(0, 8000) : "";
   const system = [
     "You are JagX AI Sharp, an advanced AI assistant by JagX & JRILICENSE.",
     MODE_INSTRUCTIONS[mode],
