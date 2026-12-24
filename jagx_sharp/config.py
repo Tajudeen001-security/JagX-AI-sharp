@@ -18,7 +18,7 @@ class Settings(BaseSettings):
     )
     max_upload_mb: int = Field(default=8, validation_alias="JAGX_MAX_UPLOAD_MB")
     request_timeout_seconds: int = Field(default=600, validation_alias="JAGX_REQUEST_TIMEOUT_SECONDS")
-    default_provider: str = Field(default="openai", validation_alias="JAGX_DEFAULT_PROVIDER")
+    default_provider: str = Field(default="auto", validation_alias="JAGX_DEFAULT_PROVIDER")
     allow_provider_fallback: bool = Field(default=False, validation_alias="JAGX_ALLOW_PROVIDER_FALLBACK")
 
     openai_api_key: str = ""
