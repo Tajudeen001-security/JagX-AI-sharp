@@ -21,12 +21,13 @@ DEFAULT_TASKS = ROOT / "evals" / "tasks.json"
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base-url", default=os.getenv("JAGX_BASE_URL", "http://127.0.0.1:8000"))
-    parser.add_argument("--provider", choices=["openai", "anthropic", "xai"])
+    parser.add_argument("--provider", choices=["auto", "openai", "anthropic", "xai", "cloudflare", "qwen_local"])
     parser.add_argument("--effort", choices=["low", "medium", "high", "xhigh"], default="high")
     parser.add_argument("--timeout", type=float, default=900)
     parser.add_argument("--tasks", type=Path, default=DEFAULT_TASKS)
     parser.add_argument("--output", type=Path, default=ROOT / "benchmark-results.json")
     parser.add_argument("--category", action="append", dest="categories")
+    parser.add_argument("--quality-check", action="store_true", help="Request an extra same-model verification pass for chat tasks")
     return parser.parse_args()
 
 
@@ -49,6 +50,7 @@ def run_task(
     task: dict[str, Any],
     provider: str | None,
     effort: str,
+    quality_check: bool = False,
 ) -> dict[str, Any]:
     started = time.perf_counter()
     try:
@@ -61,6 +63,7 @@ def run_task(
                 "simulation_only": True,
                 "reasoning_effort": effort,
                 "max_output_tokens": task.get("max_output_tokens", 4096),
+                "quality_check": quality_check,
             }
             if provider:
                 payload["provider"] = provider
@@ -90,6 +93,8 @@ def run_task(
             "output": data.get("output", data.get("proposal", "")),
             "sources": data.get("sources", []),
             "safety": data.get("safety", {}),
+            "quality_check": data.get("quality_check"),
+            "language": task.get("language"),
             "rubric": task.get("rubric", []),
         }
     except (httpx.HTTPError, KeyError, ValueError) as exc:
@@ -119,7 +124,7 @@ def main() -> int:
     ) as client:
         for index, task in enumerate(tasks, start=1):
             print(f"[{index}/{len(tasks)}] {task.get('id', 'unknown')}", flush=True)
-            result = run_task(client, task, args.provider, args.effort)
+            result = run_task(client, task, args.provider, args.effort, args.quality_check)
             results.append(result)
             print(f"  {result['status']} — {result['latency_ms']} ms", flush=True)
 
