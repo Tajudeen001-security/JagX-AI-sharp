@@ -367,6 +367,8 @@ class ModelGateway:
                         messages, model, reasoning_effort, max_output_tokens
                     )
                 elif candidate == "qwen_local":
+                    if not self.settings.qwen_local_enabled:
+                        raise ProviderUnavailable("Qwen local provider is disabled; set JAGX_QWEN_LOCAL_ENABLED=true after deploying the server")
                     output, resolved_model = await self._qwen_local(
                         messages, model, reasoning_effort, max_output_tokens
                     )
