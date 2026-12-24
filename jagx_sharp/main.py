@@ -143,6 +143,8 @@ async def capabilities() -> dict[str, Any]:
             "engineering_mode": True,
             "specialist_modes": True,
             "reasoning_effort_controls": True,
+            "task_aware_model_routing": True,
+            "optional_same_model_verification": True,
             "robotics_planning": "simulation-proposal-only",
             "direct_device_control": False,
             "audio_input": False,
@@ -169,6 +171,7 @@ async def chat(payload: ChatRequest) -> ChatResponse:
         output=str(result["output"]),
         sources=result["sources"],
         safety=result["safety"],
+        quality_check=result.get("quality_check"),
     )
 
 
