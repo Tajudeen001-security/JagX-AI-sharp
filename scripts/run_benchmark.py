@@ -63,7 +63,6 @@ def run_task(
                 "simulation_only": True,
                 "reasoning_effort": effort,
                 "max_output_tokens": task.get("max_output_tokens", 4096),
-                "quality_check": quality_check,
             }
             if provider:
                 payload["provider"] = provider
@@ -74,6 +73,7 @@ def run_task(
                 "messages": [{"role": "user", "content": task["prompt"]}],
                 "reasoning_effort": effort,
                 "max_output_tokens": task.get("max_output_tokens", 4096),
+                "quality_check": quality_check,
             }
             if provider:
                 payload["provider"] = provider
