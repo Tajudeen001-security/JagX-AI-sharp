@@ -2,7 +2,7 @@
 
 from functools import lru_cache
 
-from pydantic import field_validator
+from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -10,13 +10,16 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 
     app_name: str = "JagX AI Sharp"
-    environment: str = "development"
-    api_key: str = ""
-    cors_origins: list[str] = ["http://localhost:5173", "http://127.0.0.1:5173"]
-    max_upload_mb: int = 8
-    request_timeout_seconds: int = 90
-    default_provider: str = "openai"
-    allow_provider_fallback: bool = False
+    environment: str = Field(default="development", validation_alias="JAGX_ENV")
+    api_key: str = Field(default="", validation_alias="JAGX_API_KEY")
+    cors_origins: list[str] = Field(
+        default=["http://localhost:5173", "http://127.0.0.1:5173"],
+        validation_alias="JAGX_CORS_ORIGINS",
+    )
+    max_upload_mb: int = Field(default=8, validation_alias="JAGX_MAX_UPLOAD_MB")
+    request_timeout_seconds: int = Field(default=90, validation_alias="JAGX_REQUEST_TIMEOUT_SECONDS")
+    default_provider: str = Field(default="openai", validation_alias="JAGX_DEFAULT_PROVIDER")
+    allow_provider_fallback: bool = Field(default=False, validation_alias="JAGX_ALLOW_PROVIDER_FALLBACK")
 
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
