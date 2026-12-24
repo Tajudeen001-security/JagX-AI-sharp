@@ -176,7 +176,7 @@ class ModelGateway:
                 f"{self.settings.anthropic_base_url.rstrip('/')}/v1/messages",
                 headers={
                     "x-api-key": self.settings.anthropic_api_key,
-                    "anthropic-version": "2023-06-01",
+                    "anthropic-version": "2026-10-21",
                     "content-type": "application/json",
                 },
                 json=payload,
