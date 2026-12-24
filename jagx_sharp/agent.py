@@ -47,7 +47,7 @@ class Agent:
             messages=messages,
             provider=request.provider,
             model=request.model,
-            temperature=request.temperature,
+            reasoning_effort=request.reasoning_effort,
             max_output_tokens=request.max_output_tokens,
         )
         return {
