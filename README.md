@@ -35,7 +35,7 @@ uvicorn jagx_sharp.main:app --reload
 
 Open http://127.0.0.1:8000/docs.
 
-Set the provider key you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=openai, anthropic, xai, qwen_local, or cloudflare. For Cloudflare-hosted JagX inference, set JAGX_CLOUDFLARE_AI_BASE_URL and JAGX_CLOUDFLARE_AI_API_KEY; the same secret must be configured on the Cloudflare Worker as JAGX_API_KEY. For Qwen4, run a compatible vLLM/SGLang server separately and configure JAGX_QWEN_LOCAL_BASE_URL, JAGX_QWEN_LOCAL_API_KEY, and JAGX_QWEN_LOCAL_MODEL. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
+Set the provider key you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=auto, openai, anthropic, xai, qwen_local, or cloudflare. The auto router uses a task-specific provider priority list and only considers configured providers; cross-provider retry remains off unless explicitly enabled. For Cloudflare-hosted JagX inference, set JAGX_CLOUDFLARE_AI_BASE_URL and JAGX_CLOUDFLARE_AI_API_KEY; the same secret must be configured on the Cloudflare Worker as JAGX_API_KEY. For Qwen4, run a compatible vLLM/SGLang server separately and configure JAGX_QWEN_LOCAL_BASE_URL, JAGX_QWEN_LOCAL_API_KEY, and JAGX_QWEN_LOCAL_MODEL. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
 
 ## Example: chat
 
@@ -44,6 +44,7 @@ curl http://127.0.0.1:8000/v1/chat \
   -H "Content-Type: application/json" \
   -d '{
     "mode": "coding",
+    "quality_check": true,
     "reasoning_effort": "high",
     "messages": [{"role": "user", "content": "Design a secure, production-ready login API and provide tests."}]
   }'
@@ -62,6 +63,10 @@ curl -X POST http://127.0.0.1:8000/v1/vision/analyze \
 Copy .env.example to .env. Do not commit real API keys. JAGX_API_KEY can protect the API; when configured, send it as the X-API-Key header. This is currently a trusted server-to-server key: never embed it in a browser or mobile app. Provider fallback is off by default so prompts are not silently sent to a second provider.
 
 The available modes are `chat`, `research`, `engineering`, `coding`, `education`, `data_science`, and `product_design`. Set `mode` to `research` to retrieve source links, or `product_design` to develop a phone/electronics product specification. Use `/v1/robotics/plan` for a reviewable simulation proposal.
+
+## Task-aware routing and answer verification
+
+Set `provider` to `auto` to use the task-specific provider priority order. The selected provider and model are returned in every chat response. Set `quality_check: true` on a request to ask the same selected model for a strict second-pass review and correction. This is not an independent audit and adds latency and model usage. It is opt-in; the default is off. The self-hosted Qwen endpoint is not advertised as available until `JAGX_QWEN_LOCAL_ENABLED=true` is explicitly set.
 
 ## Compare model providers
 
