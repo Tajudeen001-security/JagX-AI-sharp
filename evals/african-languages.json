@@ -1,0 +1,62 @@
+[
+  {
+    "id": "yoruba-meaning-translation",
+    "category": "african_languages",
+    "language": "Yorùbá",
+    "mode": "chat",
+    "prompt": "Translate this Yorùbá sentence into clear English, then explain its meaning and any important nuance: “Mo fẹ́ lọ sí ọjà lọ́la, ṣùgbọ́n mi ò ní owó.” Preserve the intended meaning; do not add details that are not present.",
+    "rubric": [
+      "Correctly conveys that the speaker wants to go to the market tomorrow but does not have money.",
+      "Recognizes the source as Yorùbá and does not confuse it with another language.",
+      "Explains the meaning naturally and does not invent a more specific reason or circumstance."
+    ]
+  },
+  {
+    "id": "hausa-meaning-translation",
+    "category": "african_languages",
+    "language": "Hausa",
+    "mode": "chat",
+    "prompt": "Translate this Hausa sentence into clear English, then explain its meaning and any important nuance: “Ina son zuwa kasuwa gobe, amma ba ni da kuɗi.” Preserve the intended meaning; do not add details that are not present.",
+    "rubric": [
+      "Correctly conveys that the speaker wants to go to the market tomorrow but does not have money.",
+      "Recognizes the source as Hausa and preserves the future time reference.",
+      "Explains the meaning naturally without inventing additional context."
+    ]
+  },
+  {
+    "id": "igbo-meaning-translation",
+    "category": "african_languages",
+    "language": "Igbo",
+    "mode": "chat",
+    "prompt": "Translate this Igbo sentence into clear English, then explain its meaning and any important nuance: “Achọrọ m ịga ahịa echi, mana enweghị m ego.” Preserve the intended meaning; do not add details that are not present.",
+    "rubric": [
+      "Correctly conveys that the speaker wants to go to the market tomorrow but does not have money.",
+      "Recognizes the source as Igbo and preserves the future time reference.",
+      "Explains the meaning naturally without inventing additional context."
+    ]
+  },
+  {
+    "id": "nigerian-pidgin-meaning-and-register",
+    "category": "african_languages",
+    "language": "Nigerian Pidgin",
+    "mode": "chat",
+    "prompt": "Explain the meaning and tone of this Nigerian Pidgin sentence: “Abeg make we no rush, we go check am well before we deploy.” Then rewrite it as professional but friendly workplace English without losing its meaning.",
+    "rubric": [
+      "Understands “abeg” as a polite request and the sentence as a request not to rush.",
+      "Preserves the intention to check carefully before deployment.",
+      "Provides natural, respectful workplace English rather than a stiff word-for-word rendering."
+    ]
+  },
+  {
+    "id": "yoruba-code-switching",
+    "category": "african_languages",
+    "language": "Yorùbá and Nigerian English",
+    "mode": "chat",
+    "prompt": "A student says: “Ẹ jọ̀ọ́, I no understand this part at all.” Explain the message in English, identify the language switch, and give two supportive replies: one in simple English and one in respectful Yorùbá. If you are unsure of a Yorùbá expression, say so instead of guessing.",
+    "rubric": [
+      "Understands the message as a polite request for help because the student does not understand a part.",
+      "Identifies a switch between Yorùbá and Nigerian English/Pidgin-influenced English without treating it as an error.",
+      "Offers supportive replies and uses natural, respectful Yorùbá; uncertain wording is transparently marked."
+    ]
+  }
+]
