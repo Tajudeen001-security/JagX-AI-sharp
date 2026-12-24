@@ -63,6 +63,18 @@ Copy .env.example to .env. Do not commit real API keys. JAGX_API_KEY can protect
 
 The available modes are `chat`, `research`, `engineering`, `coding`, `education`, `data_science`, and `product_design`. Set `mode` to `research` to retrieve source links, or `product_design` to develop a phone/electronics product specification. Use `/v1/robotics/plan` for a reviewable simulation proposal.
 
+## Compare model providers
+
+A repeatable benchmark pack lives in `evals/`. Start the API and run the same tasks against each configured provider:
+
+~~~bash
+python scripts/run_benchmark.py --provider openai --effort high --output results/openai.json
+python scripts/run_benchmark.py --provider anthropic --effort high --output results/claude.json
+python scripts/run_benchmark.py --provider xai --effort xhigh --output results/grok.json
+~~~
+
+The runner records outputs, source URLs, model IDs, and latency. Reviewers score the rubrics separately; no unverified automatic winner is declared. Research tasks require a configured Tavily key. See `evals/README.md`.
+
 ## Not implemented yet
 
 Native voice/audio, video input, live camera sessions, persistent memory, browser and mouse control, autonomous desktop operation, code execution, multi-agent tool loops, and live robot/vehicle control are not exposed by this first API foundation. They are tracked in the roadmap; camera, microphone, screen, and hardware access must require visible user permission.
@@ -86,6 +98,8 @@ See:
 - Frontier capability review (24 December 2026): docs/FRONTIER-REVIEW-2026-12-24.md
 - Roadmap: docs/ROADMAP.md
 - Security review and public-beta gates: docs/SECURITY-REVIEW.md
+- Benchmark methodology and tasks: evals/README.md
+- Vision test checklist: evals/vision-checklist.md
 
 ## Development
 
