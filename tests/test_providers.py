@@ -65,7 +65,7 @@ def test_anthropic_image_content_is_converted_to_base64_source():
 import pytest
 
 from jagx_sharp.config import Settings
-from jagx_sharp.providers import ModelGateway
+from jagx_sharp.providers import ModelGateway, ProviderUnavailable
 from jagx_sharp.schemas import ChatMessage
 
 
@@ -128,6 +128,7 @@ async def test_reasoning_providers_use_responses_api(monkeypatch, provider, expe
     assert output == "Mocked model answer"
     assert used_provider == provider
     assert used_model == "test-model"
+    assert metadata == {}
     sent = FakeAsyncClient.requests[0]
     assert sent["url"] == expected_url
     assert sent["json"]["reasoning"] == {"effort": "xhigh"}
@@ -154,6 +155,7 @@ async def test_claude_messages_api_uses_adaptive_thinking_and_effort(monkeypatch
     assert output == "Mocked model answer"
     assert used_provider == "anthropic"
     assert used_model == "test-model"
+    assert metadata == {}
     sent = FakeAsyncClient.requests[0]
     assert sent["url"] == "https://api.anthropic.com/v1/messages"
     assert sent["json"]["thinking"] == {"type": "adaptive"}
@@ -194,6 +196,7 @@ async def test_qwen_local_provider_uses_openai_compatible_chat_completions(monke
     assert output == "Qwen local answer"
     assert provider == "qwen_local"
     assert model == "Qwen/Qwen4-35B-A3B"
+    assert metadata == {}
     sent = QwenClient.requests[0]
     assert sent["url"] == "http://qwen.internal:8001/v1/chat/completions"
     assert sent["headers"]["Authorization"] == "Bearer test-local-key"
@@ -240,6 +243,7 @@ async def test_cloudflare_jagx_worker_provider_uses_server_bearer_key(monkeypatc
     assert sent["headers"]["Authorization"] == "Bearer test-worker-secret"
     assert sent["json"]["system_prompt"] == "You are in coding mode. Return tests."
     assert sent["json"]["reasoning_effort"] == "xhigh"
+    assert metadata["tool_calls"] == 0
 
 
 
@@ -324,7 +328,7 @@ async def test_cloudflare_agent_mode_uses_bounded_agent_endpoint_and_returns_too
 @pytest.mark.asyncio
 async def test_qwen_local_direct_selection_fails_when_provider_is_disabled():
     settings = Settings(_env_file=None)
-    with pytest.raises(Exception, match="Qwen local provider is disabled"):
+    with pytest.raises(ProviderUnavailable, match="Qwen local provider is disabled"):
         await ModelGateway(settings).complete(
             messages=[ChatMessage(role="user", content="Hello")],
             provider="qwen_local",
