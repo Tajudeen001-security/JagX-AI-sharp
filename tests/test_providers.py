@@ -39,3 +39,24 @@ def test_response_parser_prefers_output_text():
         "output": [],
     })
     assert result == "Primary response"
+
+from jagx_sharp.providers import _as_anthropic_content
+
+
+def test_anthropic_image_content_is_converted_to_base64_source():
+    data_url = "data:image/jpeg;base64,aGVsbG8="
+    result = _as_anthropic_content([
+        {"type": "text", "text": "Inspect this image"},
+        {"type": "image_url", "image_url": {"url": data_url}},
+    ])
+    assert result == [
+        {"type": "text", "text": "Inspect this image"},
+        {
+            "type": "image",
+            "source": {
+                "type": "base64",
+                "media_type": "image/jpeg",
+                "data": "aGVsbG8=",
+            },
+        },
+    ]
