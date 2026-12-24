@@ -112,6 +112,7 @@ See:
 - Security review and public-beta gates: docs/SECURITY-REVIEW.md
 - Benchmark methodology and tasks: evals/README.md
 - Vision test checklist: evals/vision-checklist.md
+- Cloudflare deployment and app connection: docs/CLOUDFLARE-DEPLOYMENT.md
 - Self-hosted Qwen4 deployment: docs/SELF_HOSTED-QWEN.md
 - Fine-tuning data governance: docs/TRAINING-DATA.md
 
