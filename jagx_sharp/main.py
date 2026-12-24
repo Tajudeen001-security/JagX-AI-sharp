@@ -133,7 +133,7 @@ async def capabilities() -> dict[str, Any]:
         "configured_providers": gateway.available(),
         "default_provider": settings.default_provider,
         "task_modes": [
-            "chat", "research", "engineering", "coding",
+            "chat", "research", "engineering", "coding", "agent",
             "education", "data_science", "product_design"
         ],
         "features": {
@@ -145,6 +145,7 @@ async def capabilities() -> dict[str, Any]:
             "reasoning_effort_controls": True,
             "task_aware_model_routing": True,
             "optional_same_model_verification": True,
+            "bounded_agent_tools": True,
             "robotics_planning": "simulation-proposal-only",
             "direct_device_control": False,
             "audio_input": False,
@@ -172,6 +173,7 @@ async def chat(payload: ChatRequest) -> ChatResponse:
         sources=result["sources"],
         safety=result["safety"],
         quality_check=result.get("quality_check"),
+        provider_metadata=result.get("provider_metadata", {}),
     )
 
 
