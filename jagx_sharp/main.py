@@ -27,7 +27,7 @@ if settings.environment.lower() == "production" and not settings.api_key:
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.1.0",
+    version="0.2.0",
     description="JagX & JRILICENSE multimodal AI gateway and agent foundation.",
     docs_url=None if settings.environment.lower() == "production" else "/docs",
     redoc_url=None if settings.environment.lower() == "production" else "/redoc",
@@ -119,7 +119,7 @@ def _validate_message_images(messages: list[ChatMessage]) -> None:
 
 @app.get("/health")
 async def health() -> dict[str, str]:
-    return {"status": "ok", "service": "JagX AI Sharp", "version": "0.1.0"}
+    return {"status": "ok", "service": "JagX AI Sharp", "version": "0.2.0"}
 
 
 @app.get("/v1/capabilities")
