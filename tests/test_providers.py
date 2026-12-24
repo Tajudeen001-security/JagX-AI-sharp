@@ -239,3 +239,40 @@ async def test_cloudflare_jagx_worker_provider_uses_server_bearer_key(monkeypatc
     assert sent["headers"]["Authorization"] == "Bearer test-worker-secret"
     assert sent["json"]["system_prompt"] == "You are in coding mode. Return tests."
     assert sent["json"]["reasoning_effort"] == "high"
+
+
+
+@pytest.mark.asyncio
+async def test_auto_router_selects_specialist_provider_for_coding(monkeypatch):
+    settings = Settings(_env_file=None)
+    settings.default_provider = "auto"
+    settings.allow_provider_fallback = False
+    settings.anthropic_api_key = "anthropic-test-key"
+    settings.openai_api_key = "openai-test-key"
+    gateway = ModelGateway(settings)
+
+    async def fake_anthropic(messages, model, reasoning_effort, max_output_tokens):
+        return "Reviewed coding answer", "claude-test-model"
+
+    monkeypatch.setattr(gateway, "_anthropic", fake_anthropic)
+    output, provider, model = await gateway.complete(
+        messages=[ChatMessage(role="user", content="Design a secure API.")],
+        task_mode="coding",
+    )
+
+    assert output == "Reviewed coding answer"
+    assert provider == "anthropic"
+    assert model == "claude-test-model"
+
+
+def test_qwen_local_is_not_reported_available_until_explicitly_enabled():
+    settings = Settings(_env_file=None)
+    settings.openai_api_key = ""
+    settings.anthropic_api_key = ""
+    settings.xai_api_key = ""
+    settings.cloudflare_ai_api_key = ""
+    gateway = ModelGateway(settings)
+
+    assert "qwen_local" not in gateway.available()
+    settings.qwen_local_enabled = True
+    assert "qwen_local" in gateway.available()
