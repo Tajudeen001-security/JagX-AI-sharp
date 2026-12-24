@@ -238,7 +238,7 @@ async def test_cloudflare_jagx_worker_provider_uses_server_bearer_key(monkeypatc
     assert sent["url"] == "https://jagx-ai-sharp.example.workers.dev/v1/chat"
     assert sent["headers"]["Authorization"] == "Bearer test-worker-secret"
     assert sent["json"]["system_prompt"] == "You are in coding mode. Return tests."
-    assert sent["json"]["reasoning_effort"] == "high"
+    assert sent["json"]["reasoning_effort"] == "xhigh"
 
 
 
