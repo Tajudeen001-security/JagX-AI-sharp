@@ -16,7 +16,7 @@ class Settings(BaseSettings):
     max_upload_mb: int = 8
     request_timeout_seconds: int = 90
     default_provider: str = "openai"
-    allow_provider_fallback: bool = True
+    allow_provider_fallback: bool = False
 
     openai_api_key: str = ""
     openai_base_url: str = "https://api.openai.com/v1"
