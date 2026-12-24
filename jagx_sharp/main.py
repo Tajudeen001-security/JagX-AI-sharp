@@ -12,7 +12,7 @@ from typing import Any
 from fastapi import FastAPI, File, Form, HTTPException, Request, UploadFile
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
-from PIL import Image, UnidentifiedImageError
+from PIL import Image, ImageOps, UnidentifiedImageError
 
 from jagx_sharp.agent import Agent
 from jagx_sharp.config import get_settings
@@ -50,6 +50,42 @@ async def protect_api(request: Request, call_next: Any):
     return await call_next(request)
 
 
+def _sanitize_image_bytes(raw: bytes, expected_mime: str) -> str:
+    """Validate an image, normalize orientation, strip metadata, and return a clean data URL."""
+    if len(raw) > settings.max_upload_mb * 1024 * 1024:
+        raise HTTPException(status_code=413, detail="Image exceeds the configured size limit")
+
+    mime_by_format = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
+    try:
+        with Image.open(io.BytesIO(raw)) as probe:
+            image_format = (probe.format or "").upper()
+            probe.verify()
+
+        with Image.open(io.BytesIO(raw)) as image:
+            actual_mime = mime_by_format.get(image_format)
+            if actual_mime != expected_mime:
+                raise HTTPException(status_code=400, detail="Image bytes do not match the declared format")
+            if image.width * image.height > 30_000_000:
+                raise HTTPException(status_code=413, detail="Image dimensions are too large")
+
+            image = ImageOps.exif_transpose(image)
+            has_alpha = "A" in image.getbands() or image.info.get("transparency") is not None
+            clean_mode = "RGBA" if has_alpha and image_format != "JPEG" else "RGB"
+            clean_image = image.convert(clean_mode)
+            sanitized = io.BytesIO()
+            save_options: dict[str, Any] = {"format": image_format}
+            if image_format == "JPEG":
+                save_options["quality"] = 90
+            clean_image.save(sanitized, **save_options)
+    except HTTPException:
+        raise
+    except (UnidentifiedImageError, OSError, Image.DecompressionBombError) as exc:
+        raise HTTPException(status_code=400, detail="The uploaded bytes are not a valid supported image") from exc
+
+    encoded = base64.b64encode(sanitized.getvalue()).decode("ascii")
+    return f"data:{expected_mime};base64,{encoded}"
+
+
 def _validate_message_images(messages: list[ChatMessage]) -> None:
     for message in messages:
         if not isinstance(message.content, list):
@@ -61,32 +97,24 @@ def _validate_message_images(messages: list[ChatMessage]) -> None:
                 raise HTTPException(status_code=400, detail="Unsupported multimodal content type")
             image_url = part.get("image_url", {})
             url = image_url.get("url", "") if isinstance(image_url, dict) else ""
-            if not isinstance(url, str) or not url.startswith("data:image/"):
+            if not isinstance(url, str) or not url.startswith("data:image/") or "," not in url:
                 raise HTTPException(
                     status_code=400,
-                    detail="Only user-uploaded data:image URLs are accepted; remote image URLs are disabled",
+                    detail="Only user-uploaded base64 data:image URLs are accepted",
                 )
             header = url.split(",", 1)[0]
             mime = header.replace("data:", "", 1).split(";", 1)[0]
             if mime not in {"image/jpeg", "image/png", "image/webp"} or ";base64" not in header:
-                raise HTTPException(status_code=415, detail="Only base64 JPEG, PNG, and WebP images are accepted")
+                raise HTTPException(
+                    status_code=415,
+                    detail="Only base64 JPEG, PNG, and WebP images are accepted",
+                )
             try:
                 raw = base64.b64decode(url.split(",", 1)[1], validate=True)
             except (binascii.Error, ValueError) as exc:
                 raise HTTPException(status_code=400, detail="Invalid image encoding") from exc
-            if len(raw) > settings.max_upload_mb * 1024 * 1024:
-                raise HTTPException(status_code=413, detail="Image exceeds the configured size limit")
-            try:
-                image = Image.open(io.BytesIO(raw))
-                image.verify()
-                image = Image.open(io.BytesIO(raw))
-                actual_mime = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(
-                    (image.format or "").upper()
-                )
-                if actual_mime != mime or image.width * image.height > 30_000_000:
-                    raise HTTPException(status_code=400, detail="Image format or dimensions are invalid")
-            except (UnidentifiedImageError, OSError) as exc:
-                raise HTTPException(status_code=400, detail="The data URL does not contain a valid image") from exc
+            if isinstance(image_url, dict):
+                image_url["url"] = _sanitize_image_bytes(raw, mime)
 
 
 @app.get("/health")
@@ -155,31 +183,8 @@ async def analyze_image(
     raw = await file.read(settings.max_upload_mb * 1024 * 1024 + 1)
     if len(raw) > settings.max_upload_mb * 1024 * 1024:
         raise HTTPException(status_code=413, detail="Image exceeds the configured size limit")
-    try:
-        image = Image.open(io.BytesIO(raw))
-        image.verify()
-        image = Image.open(io.BytesIO(raw))
-        if image.width * image.height > 30_000_000:
-            raise HTTPException(status_code=413, detail="Image dimensions are too large")
-        image_format = (image.format or "").upper()
-    except (UnidentifiedImageError, OSError) as exc:
-        raise HTTPException(status_code=400, detail="The uploaded file is not a valid image") from exc
 
-    mime_by_format = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}
-    mime = mime_by_format.get(image_format)
-    if not mime:
-        raise HTTPException(status_code=415, detail="Only JPEG, PNG, or WebP images are accepted")
-    # Re-encode without EXIF or other source metadata before sending the pixels to a provider.
-    clean_mode = "RGB" if image_format == "JPEG" or "A" not in image.getbands() else "RGBA"
-    clean_image = Image.new(clean_mode, image.size)
-    clean_image.paste(image.convert(clean_mode))
-    sanitized = io.BytesIO()
-    save_options = {"format": image_format}
-    if image_format == "JPEG":
-        save_options["quality"] = 90
-    clean_image.save(sanitized, **save_options)
-    raw = sanitized.getvalue()
-    data_url = f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
+    data_url = f"data:{file.content_type};base64,{base64.b64encode(raw).decode('ascii')}"
     payload = ChatRequest(
         mode="engineering" if "design" in question.lower() or "prototype" in question.lower() else "chat",
         provider=provider,
