@@ -273,7 +273,8 @@ class ModelGateway:
         model: str | None,
         reasoning_effort: str,
         max_output_tokens: int,
-    ) -> tuple[str, str]:
+        agent_mode: bool = False,
+    ) -> tuple[str, str, dict[str, Any]]:
         """Call the JagX AI Sharp Cloudflare Worker using a server-side bearer secret."""
         if not self.settings.cloudflare_ai_api_key:
             raise ProviderUnavailable("Cloudflare JagX API key is not configured")
@@ -289,7 +290,7 @@ class ModelGateway:
         if len(conversation) > 40:
             raise ProviderUnavailable("Cloudflare Worker accepts at most 40 conversation messages")
         payload = {
-            "mode": "chat",
+            "mode": "agent" if agent_mode else "chat",
             "messages": conversation,
             "system_prompt": system_prompt[:8000],
             "reasoning_effort": "xhigh" if reasoning_effort in {"high", "xhigh"} else reasoning_effort if reasoning_effort in {"low", "medium"} else "medium",
@@ -297,7 +298,7 @@ class ModelGateway:
         }
         async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
             response = await client.post(
-                f"{self.settings.cloudflare_ai_base_url.rstrip('/')}/v1/chat",
+                f"{self.settings.cloudflare_ai_base_url.rstrip('/')}/v1/agent/run" if agent_mode else f"{self.settings.cloudflare_ai_base_url.rstrip('/')}/v1/chat",
                 headers={
                     "Authorization": f"Bearer {self.settings.cloudflare_ai_api_key}",
                     "Content-Type": "application/json",
@@ -312,7 +313,12 @@ class ModelGateway:
         output = data.get("output")
         if not isinstance(output, str) or not output.strip():
             raise ProviderUnavailable("cloudflare JagX Worker returned no visible output")
-        return output.strip(), str(data.get("model") or model or "@cf/qwen/qwen3.8-27b")
+        metadata = {
+            "tool_calls": int(data.get("tool_calls") or 0),
+            "tool_limit_reached": bool(data.get("tool_limit_reached", False)),
+            "usage": data.get("usage"),
+        }
+        return output.strip(), str(data.get("model") or model or "@cf/qwen/qwen3.8-27b"), metadata
 
     async def complete(
         self,
@@ -322,7 +328,7 @@ class ModelGateway:
         reasoning_effort: str = "medium",
         max_output_tokens: int = 2048,
         task_mode: str = "chat",
-    ) -> tuple[str, str, str]:
+    ) -> tuple[str, str, str, dict[str, Any]]:
         preferred = provider or self.settings.default_provider
         available = self.available()
         priorities = {
@@ -334,7 +340,13 @@ class ModelGateway:
             "education": ["cloudflare", "openai", "anthropic", "xai", "qwen_local"],
             "chat": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
         }
-        if preferred == "auto":
+        if task_mode == "agent":
+            if preferred not in {"auto", "cloudflare"}:
+                raise ProviderUnavailable("Agent tool execution is currently available through the Cloudflare JagX Worker only")
+            if "cloudflare" not in available:
+                raise ProviderUnavailable("Agent mode requires a configured Cloudflare JagX Worker API key")
+            candidates = ["cloudflare"]
+        elif preferred == "auto":
             ranked = [name for name in priorities.get(task_mode, priorities["chat"]) if name in available]
             candidates = ranked if self.settings.allow_provider_fallback else ranked[:1]
         else:
@@ -345,6 +357,7 @@ class ModelGateway:
         errors: list[str] = []
         for candidate in candidates:
             try:
+                metadata: dict[str, Any] = {}
                 if candidate in {"openai", "xai"}:
                     output, resolved_model = await self._responses(
                         candidate, messages, model, reasoning_effort, max_output_tokens
@@ -358,12 +371,12 @@ class ModelGateway:
                         messages, model, reasoning_effort, max_output_tokens
                     )
                 elif candidate == "cloudflare":
-                    output, resolved_model = await self._cloudflare(
-                        messages, model, reasoning_effort, max_output_tokens
+                    output, resolved_model, metadata = await self._cloudflare(
+                        messages, model, reasoning_effort, max_output_tokens, agent_mode=task_mode == "agent"
                     )
                 else:
                     raise ProviderUnavailable(f"unsupported provider: {candidate}")
-                return output, candidate, resolved_model
+                return output, candidate, resolved_model, metadata
             except (ProviderUnavailable, httpx.HTTPError) as exc:
                 errors.append(f"{candidate}: {exc}")
 
