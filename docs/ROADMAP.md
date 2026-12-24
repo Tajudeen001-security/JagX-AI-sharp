@@ -7,7 +7,8 @@
 - [x] Text and image input.
 - [x] Optional web research with source URLs.
 - [x] Engineering mode and proposal-only robotics API.
-- [x] Upload validation, API key middleware, docs, and starter tests.
+- [x] Upload validation, metadata stripping, API key middleware, docs, and starter tests.
+- [x] Initial cross-provider benchmark tasks, rubrics, and result runner.
 - [ ] Run an installed-environment test and fix any integration issues.
 - [ ] Add rate limits, structured logs, tracing, and deployment configuration.
 
