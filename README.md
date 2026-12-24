@@ -106,11 +106,14 @@ See:
 - Security review and public-beta gates: docs/SECURITY-REVIEW.md
 - Benchmark methodology and tasks: evals/README.md
 - Vision test checklist: evals/vision-checklist.md
+- Self-hosted Qwen4 deployment: docs/SELF_HOSTED-QWEN.md
+- Fine-tuning data governance: docs/TRAINING-DATA.md
 
 ## Development
 
 ~~~bash
 pytest
+python scripts/validate_training_data.py data/jagx-reviewed.jsonl
 ~~~
 
 JagX AI Sharp — BY JAGX & JRILICENSE.
