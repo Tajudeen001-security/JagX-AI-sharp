@@ -1,0 +1,28 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "jagx-ai-sharp",
+  "main": "cloudflare/worker.js",
+  "compatibility_date": "2026-12-24",
+  "workers_dev": true,
+  "observability": {
+    "enabled": true,
+    "head_sampling_rate": 0.2,
+    "logs": {
+      "enabled": true,
+      "invocation_logs": true,
+      "persist": true
+    },
+    "traces": {
+      "enabled": false,
+      "persist": false
+    }
+  },
+  "ai": { "binding": "AI" },
+  "ratelimits": [
+    {
+      "name": "CHAT_LIMITER",
+      "namespace_id": "2026122401",
+      "simple": { "limit": 12, "period": 60 }
+    }
+  ]
+}
