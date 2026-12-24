@@ -168,6 +168,8 @@ class ModelGateway:
         payload = {
             "model": model or self.settings.anthropic_model,
             "max_tokens": max_output_tokens,
+            "thinking": {"type": "adaptive"},
+            "output_config": {"effort": reasoning_effort},
             "system": "\n\n".join(x for x in system_parts if isinstance(x, str)),
             "messages": conversation,
         }
