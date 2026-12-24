@@ -24,8 +24,8 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=60)
     provider: Literal["openai", "anthropic", "xai"] | None = None
     model: str | None = Field(default=None, max_length=120)
-    temperature: float = Field(default=0.2, ge=0, le=1.5)
-    max_output_tokens: int = Field(default=2048, ge=64, le=12000)
+    reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
+    max_output_tokens: int = Field(default=4096, ge=64, le=32000)
 
     @field_validator("messages")
     @classmethod
