@@ -197,3 +197,45 @@ async def test_qwen_local_provider_uses_openai_compatible_chat_completions(monke
     assert sent["url"] == "http://qwen.internal:8001/v1/chat/completions"
     assert sent["headers"]["Authorization"] == "Bearer test-local-key"
     assert sent["json"]["extra_body"]["chat_template_kwargs"]["reasoning_effort"] == "high"
+
+@pytest.mark.asyncio
+async def test_cloudflare_jagx_worker_provider_uses_server_bearer_key(monkeypatch):
+    FakeAsyncClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", FakeAsyncClient)
+
+    class JagXWorkerResponse(FakeResponse):
+        def json(self):
+            return {
+                "provider": "cloudflare-workers-ai",
+                "model": "@cf/qwen/qwen3.8-27b",
+                "output": "JagX Cloudflare model answer",
+            }
+
+    class JagXWorkerClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return JagXWorkerResponse()
+
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", JagXWorkerClient)
+    settings = Settings(_env_file=None)
+    settings.cloudflare_ai_base_url = "https://jagx-ai-sharp.example.workers.dev"
+    settings.cloudflare_ai_api_key = "test-worker-secret"
+
+    output, provider, model = await ModelGateway(settings).complete(
+        messages=[
+            ChatMessage(role="system", content="You are in coding mode. Return tests."),
+            ChatMessage(role="user", content="Write a safe parser."),
+        ],
+        provider="cloudflare",
+        reasoning_effort="high",
+        max_output_tokens=5000,
+    )
+
+    assert output == "JagX Cloudflare model answer"
+    assert provider == "cloudflare"
+    assert model == "@cf/qwen/qwen3.8-27b"
+    sent = JagXWorkerClient.requests[0]
+    assert sent["url"] == "https://jagx-ai-sharp.example.workers.dev/v1/chat"
+    assert sent["headers"]["Authorization"] == "Bearer test-worker-secret"
+    assert sent["json"]["system_prompt"] == "You are in coding mode. Return tests."
+    assert sent["json"]["reasoning_effort"] == "high"
