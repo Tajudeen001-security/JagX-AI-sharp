@@ -103,11 +103,18 @@ async def capabilities() -> dict[str, Any]:
         "product": "JagX AI Sharp",
         "version": "0.1.0",
         "configured_providers": gateway.available(),
+        "default_provider": settings.default_provider,
+        "task_modes": [
+            "chat", "research", "engineering", "coding",
+            "education", "data_science", "product_design"
+        ],
         "features": {
             "text_chat": True,
             "image_input": True,
             "web_research": bool(settings.tavily_api_key),
             "engineering_mode": True,
+            "specialist_modes": True,
+            "reasoning_effort_controls": True,
             "robotics_planning": "simulation-proposal-only",
             "direct_device_control": False,
             "audio_input": False,
