@@ -25,7 +25,7 @@ class ChatRequest(BaseModel):
     provider: Literal["openai", "anthropic", "xai"] | None = None
     model: str | None = Field(default=None, max_length=120)
     reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
-    max_output_tokens: int = Field(default=4096, ge=64, le=32000)
+    max_output_tokens: int = Field(default=8192, ge=64, le=64000)
 
     @field_validator("messages")
     @classmethod
