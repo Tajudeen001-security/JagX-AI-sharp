@@ -159,3 +159,41 @@ async def test_claude_messages_api_uses_adaptive_thinking_and_effort(monkeypatch
     assert sent["json"]["thinking"] == {"type": "adaptive"}
     assert sent["json"]["output_config"] == {"effort": "high"}
     assert sent["headers"]["anthropic-version"] == "2026-10-21"
+
+
+@pytest.mark.asyncio
+async def test_qwen_local_provider_uses_openai_compatible_chat_completions(monkeypatch):
+    FakeAsyncClient.requests = []
+
+    class QwenResponse(FakeResponse):
+        def json(self):
+            return {
+                "model": "Qwen/Qwen4-35B-A3B",
+                "choices": [{"message": {"content": "Qwen local answer"}}],
+            }
+
+    class QwenClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return QwenResponse()
+
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", QwenClient)
+    settings = Settings(_env_file=None)
+    settings.qwen_local_base_url = "http://qwen.internal:8001/v1"
+    settings.qwen_local_api_key = "test-local-key"
+    settings.qwen_local_model = "Qwen/Qwen4-35B-A3B"
+
+    output, provider, model = await ModelGateway(settings).complete(
+        messages=[ChatMessage(role="user", content="Inspect this image.")],
+        provider="qwen_local",
+        reasoning_effort="high",
+        max_output_tokens=2048,
+    )
+
+    assert output == "Qwen local answer"
+    assert provider == "qwen_local"
+    assert model == "Qwen/Qwen4-35B-A3B"
+    sent = QwenClient.requests[0]
+    assert sent["url"] == "http://qwen.internal:8001/v1/chat/completions"
+    assert sent["headers"]["Authorization"] == "Bearer test-local-key"
+    assert sent["json"]["extra_body"]["chat_template_kwargs"]["reasoning_effort"] == "high"
