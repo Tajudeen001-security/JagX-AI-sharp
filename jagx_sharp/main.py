@@ -214,7 +214,10 @@ async def robotics_plan(payload: RoboticsPlanRequest) -> dict[str, Any]:
     request = ChatRequest(
         mode="engineering",
         messages=[ChatMessage(role="user", content=prompt)],
-        max_output_tokens=3000,
+        provider=payload.provider,
+        model=payload.model,
+        reasoning_effort=payload.reasoning_effort,
+        max_output_tokens=payload.max_output_tokens,
     )
     try:
         result = await Agent(settings).run(request)
@@ -223,6 +226,8 @@ async def robotics_plan(payload: RoboticsPlanRequest) -> dict[str, Any]:
     return {
         "status": "proposal",
         "platform": payload.platform,
+        "provider": result["provider"],
+        "model": result["model"],
         "proposal": result["output"],
         "safety": robotics_safety_response(payload.simulation_only),
     }
