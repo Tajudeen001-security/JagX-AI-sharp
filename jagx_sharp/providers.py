@@ -153,6 +153,7 @@ class ModelGateway:
         self,
         messages: list[ChatMessage],
         model: str | None,
+        reasoning_effort: str,
         max_output_tokens: int,
     ) -> tuple[str, str]:
         if not self.settings.anthropic_api_key:
@@ -216,7 +217,7 @@ class ModelGateway:
                     )
                 elif candidate == "anthropic":
                     output, resolved_model = await self._anthropic(
-                        messages, model, max_output_tokens
+                        messages, model, reasoning_effort, max_output_tokens
                     )
                 else:
                     raise ProviderUnavailable(f"unsupported provider: {candidate}")
