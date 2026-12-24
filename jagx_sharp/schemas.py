@@ -20,7 +20,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    mode: Literal["chat", "research", "engineering"] = "chat"
+    mode: Literal["chat", "research", "engineering", "coding", "education", "data_science", "product_design"] = "chat"
     messages: list[ChatMessage] = Field(min_length=1, max_length=60)
     provider: Literal["openai", "anthropic", "xai"] | None = None
     model: str | None = Field(default=None, max_length=120)
