@@ -40,3 +40,7 @@ class RoboticsPlanRequest(BaseModel):
     objective: str = Field(min_length=5, max_length=1000)
     environment_description: str = Field(default="", max_length=3000)
     simulation_only: bool = True
+    provider: Literal["openai", "anthropic", "xai"] | None = None
+    model: str | None = Field(default=None, max_length=120)
+    reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
+    max_output_tokens: int = Field(default=3000, ge=64, le=64000)
