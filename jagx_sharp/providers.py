@@ -297,8 +297,9 @@ class ModelGateway:
             "max_output_tokens": min(max_output_tokens, 8192),
         }
         async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
+            endpoint = "/v1/agent/run" if agent_mode else "/v1/chat"
             response = await client.post(
-                f"{self.settings.cloudflare_ai_base_url.rstrip('/')}/v1/agent/run" if agent_mode else f"{self.settings.cloudflare_ai_base_url.rstrip('/')}/v1/chat",
+                f"{self.settings.cloudflare_ai_base_url.rstrip('/')}{endpoint}",
                 headers={
                     "Authorization": f"Bearer {self.settings.cloudflare_ai_api_key}",
                     "Content-Type": "application/json",
@@ -342,9 +343,13 @@ class ModelGateway:
         }
         if task_mode == "agent":
             if preferred not in {"auto", "cloudflare"}:
-                raise ProviderUnavailable("Agent tool execution is currently available through the Cloudflare JagX Worker only")
+                raise ProviderUnavailable(
+                    "Agent tool execution is currently available through the Cloudflare JagX Worker only"
+                )
             if "cloudflare" not in available:
-                raise ProviderUnavailable("Agent mode requires a configured Cloudflare JagX Worker API key")
+                raise ProviderUnavailable(
+                    "Agent mode requires a configured Cloudflare JagX Worker API key"
+                )
             candidates = ["cloudflare"]
         elif preferred == "auto":
             ranked = [name for name in priorities.get(task_mode, priorities["chat"]) if name in available]
@@ -368,13 +373,20 @@ class ModelGateway:
                     )
                 elif candidate == "qwen_local":
                     if not self.settings.qwen_local_enabled:
-                        raise ProviderUnavailable("Qwen local provider is disabled; set JAGX_QWEN_LOCAL_ENABLED=true after deploying the server")
+                        raise ProviderUnavailable(
+                            "Qwen local provider is disabled; set JAGX_QWEN_LOCAL_ENABLED=true "
+                            "after deploying the server"
+                        )
                     output, resolved_model = await self._qwen_local(
                         messages, model, reasoning_effort, max_output_tokens
                     )
                 elif candidate == "cloudflare":
                     output, resolved_model, metadata = await self._cloudflare(
-                        messages, model, reasoning_effort, max_output_tokens, agent_mode=task_mode == "agent"
+                        messages,
+                        model,
+                        reasoning_effort,
+                        max_output_tokens,
+                        agent_mode=task_mode == "agent",
                     )
                 else:
                     raise ProviderUnavailable(f"unsupported provider: {candidate}")
