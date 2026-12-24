@@ -57,7 +57,7 @@ curl -X POST http://127.0.0.1:8000/v1/vision/analyze \
 
 ## Configuration
 
-Copy .env.example to .env. Do not commit real API keys. JAGX_API_KEY can protect the API; when configured, send it as the X-API-Key header.
+Copy .env.example to .env. Do not commit real API keys. JAGX_API_KEY can protect the API; when configured, send it as the X-API-Key header. This is currently a trusted server-to-server key: never embed it in a browser or mobile app. Provider fallback is off by default so prompts are not silently sent to a second provider.
 
 ## Product principles
 
@@ -77,6 +77,7 @@ See:
 - Safety boundaries: docs/SAFETY-BOUNDARIES.md
 - Frontier capability review (24 December 2026): docs/FRONTIER-REVIEW-2026-12-24.md
 - Roadmap: docs/ROADMAP.md
+- Security review and public-beta gates: docs/SECURITY-REVIEW.md
 
 ## Development
 
