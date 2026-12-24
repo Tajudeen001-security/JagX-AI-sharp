@@ -1,4 +1,8 @@
-"""Model provider adapters. Provider credentials stay on the server."""
+"""Provider adapters for Responses API and Anthropic Messages API.
+
+Provider credentials stay on the server. Cross-provider fallback is opt-in because
+it can transfer user prompts and attachments to another data processor.
+"""
 
 from __future__ import annotations
 
@@ -11,27 +15,32 @@ from jagx_sharp.schemas import ChatMessage
 
 
 class ProviderUnavailable(RuntimeError):
-    pass
+    """Raised when a configured model provider cannot produce a usable answer."""
 
 
-def _as_openai_content(content: str | list[dict[str, Any]]) -> str | list[dict[str, Any]]:
+def _as_responses_content(content: str | list[dict[str, Any]]) -> str | list[dict[str, Any]]:
+    """Convert the platform's neutral content format to Responses API input blocks."""
     if isinstance(content, str):
         return content
+
     converted: list[dict[str, Any]] = []
     for part in content:
         kind = part.get("type")
         if kind == "text":
-            converted.append({"type": "text", "text": str(part.get("text", ""))})
+            converted.append({"type": "input_text", "text": str(part.get("text", ""))})
         elif kind == "image_url":
-            image_url = part.get("image_url", {})
-            if isinstance(image_url, dict) and image_url.get("url"):
-                converted.append({"type": "image_url", "image_url": {"url": image_url["url"]}})
+            image = part.get("image_url", {})
+            url = image.get("url") if isinstance(image, dict) else None
+            if isinstance(url, str) and url.startswith("data:image/"):
+                converted.append({"type": "input_image", "image_url": url})
     return converted
 
 
 def _as_anthropic_content(content: str | list[dict[str, Any]]) -> str | list[dict[str, Any]]:
+    """Convert the platform's neutral content format to Anthropic content blocks."""
     if isinstance(content, str):
         return content
+
     converted: list[dict[str, Any]] = []
     for part in content:
         if part.get("type") == "text":
@@ -46,9 +55,27 @@ def _as_anthropic_content(content: str | list[dict[str, Any]]) -> str | list[dic
                     "type": "image",
                     "source": {"type": "base64", "media_type": mime, "data": encoded},
                 })
-            elif url.startswith("https://"):
-                converted.append({"type": "image", "source": {"type": "url", "url": url}})
     return converted
+
+
+def _extract_responses_text(data: dict[str, Any]) -> str:
+    """Extract visible assistant text without exposing reasoning or hidden payloads."""
+    direct = data.get("output_text")
+    if isinstance(direct, str) and direct.strip():
+        return direct.strip()
+
+    chunks: list[str] = []
+    for item in data.get("output", []):
+        if not isinstance(item, dict) or item.get("type") != "message":
+            continue
+        if item.get("role") != "assistant":
+            continue
+        for block in item.get("content", []):
+            if isinstance(block, dict) and block.get("type") in {"output_text", "text"}:
+                value = block.get("text")
+                if isinstance(value, str) and value.strip():
+                    chunks.append(value)
+    return "\n".join(chunks).strip()
 
 
 class ModelGateway:
@@ -65,12 +92,12 @@ class ModelGateway:
             available.append("xai")
         return available
 
-    async def _openai_compatible(
+    async def _responses(
         self,
         provider: str,
         messages: list[ChatMessage],
         model: str | None,
-        temperature: float,
+        reasoning_effort: str,
         max_output_tokens: int,
     ) -> tuple[str, str]:
         if provider == "openai":
@@ -90,35 +117,37 @@ class ModelGateway:
 
         payload = {
             "model": model or default_model,
-            "messages": [
-                {"role": item.role, "content": _as_openai_content(item.content)}
+            "input": [
+                {"role": item.role, "content": _as_responses_content(item.content)}
                 for item in messages
             ],
-            "temperature": temperature,
-            "max_tokens": max_output_tokens,
+            "reasoning": {"effort": reasoning_effort},
+            "max_output_tokens": max_output_tokens,
+            # Stateless by default: no provider-side conversation history is required.
+            "store": False,
         }
         async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
             response = await client.post(
-                f"{base_url.rstrip('/')}/chat/completions",
-                headers={"Authorization": f"Bearer {api_key}"},
+                f"{base_url.rstrip('/')}/responses",
+                headers={
+                    "Authorization": f"Bearer {api_key}",
+                    "Content-Type": "application/json",
+                },
                 json=payload,
             )
         if response.is_error:
             raise ProviderUnavailable(
                 f"{provider} returned HTTP {response.status_code}: {response.text[:500]}"
             )
+
         data = response.json()
-        choices = data.get("choices") or []
-        if not choices:
-            raise ProviderUnavailable(f"{provider} returned no choices")
-        content = choices[0].get("message", {}).get("content", "")
-        if isinstance(content, list):
-            content = "\n".join(
-                str(block.get("text", "")) for block in content if isinstance(block, dict)
-            )
-        if not isinstance(content, str) or not content.strip():
-            raise ProviderUnavailable(f"{provider} returned empty output")
-        return content, str(data.get("model") or model or default_model)
+        output = _extract_responses_text(data)
+        if not output:
+            status = data.get("status", "unknown")
+            details = data.get("incomplete_details") or {}
+            reason = details.get("reason", "no visible assistant text")
+            raise ProviderUnavailable(f"{provider} response status={status}: {reason}")
+        return output, str(data.get("model") or model or default_model)
 
     async def _anthropic(
         self,
@@ -128,6 +157,7 @@ class ModelGateway:
     ) -> tuple[str, str]:
         if not self.settings.anthropic_api_key:
             raise ProviderUnavailable("anthropic API key is not configured")
+
         system_parts = [m.content for m in messages if m.role == "system"]
         conversation = [
             {"role": m.role, "content": _as_anthropic_content(m.content)}
@@ -156,8 +186,9 @@ class ModelGateway:
             )
         data = response.json()
         output = "\n".join(
-            block.get("text", "") for block in data.get("content", [])
-            if block.get("type") == "text"
+            block.get("text", "")
+            for block in data.get("content", [])
+            if isinstance(block, dict) and block.get("type") == "text"
         ).strip()
         if not output:
             raise ProviderUnavailable("anthropic returned empty output")
@@ -168,19 +199,20 @@ class ModelGateway:
         messages: list[ChatMessage],
         provider: str | None = None,
         model: str | None = None,
-        temperature: float = 0.2,
+        reasoning_effort: str = "medium",
         max_output_tokens: int = 2048,
     ) -> tuple[str, str, str]:
         preferred = provider or self.settings.default_provider
         candidates = [preferred]
         if self.settings.allow_provider_fallback and provider is None:
             candidates += [name for name in self.available() if name != preferred]
+
         errors: list[str] = []
         for candidate in candidates:
             try:
                 if candidate in {"openai", "xai"}:
-                    output, resolved_model = await self._openai_compatible(
-                        candidate, messages, model, temperature, max_output_tokens
+                    output, resolved_model = await self._responses(
+                        candidate, messages, model, reasoning_effort, max_output_tokens
                     )
                 elif candidate == "anthropic":
                     output, resolved_model = await self._anthropic(
@@ -191,4 +223,5 @@ class ModelGateway:
                 return output, candidate, resolved_model
             except (ProviderUnavailable, httpx.HTTPError) as exc:
                 errors.append(f"{candidate}: {exc}")
+
         raise ProviderUnavailable("; ".join(errors) or "No configured model provider")
