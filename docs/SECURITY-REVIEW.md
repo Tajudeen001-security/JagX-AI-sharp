@@ -23,6 +23,7 @@ This is an early engineering baseline, not a production-ready public multi-user 
 6. Provider-specific tool calling, audio/video, and browser automation are not exposed by this starter.
 7. The current research connector forwards user queries and retrieved material to the configured search provider. The model provider receives the resulting context.
 8. The system prompt is not a substitute for application authorization or deterministic safety controls.
+9. Claude Opus 5.6 currently requires 30-day data retention on the Claude API unless the organization qualifies for zero data retention. Confirm eligibility and contractual terms before routing sensitive public-sector, defense, customer, or personal data to this model.
 
 ## Before opening a public beta
 
