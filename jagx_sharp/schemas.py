@@ -27,6 +27,13 @@ class ChatRequest(BaseModel):
     temperature: float = Field(default=0.2, ge=0, le=1.5)
     max_output_tokens: int = Field(default=2048, ge=64, le=12000)
 
+    @field_validator("messages")
+    @classmethod
+    def system_messages_are_server_owned(cls, value: list[ChatMessage]) -> list[ChatMessage]:
+        if any(message.role == "system" for message in value):
+            raise ValueError("system messages are controlled by the JagX server")
+        return value
+
 
 class RoboticsPlanRequest(BaseModel):
     platform: Literal["mobile_robot", "industrial_robot", "vehicle_simulator", "other"]
