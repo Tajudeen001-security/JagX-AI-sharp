@@ -50,7 +50,7 @@ flowchart TD
 
 ## Provider design
 
-Providers are adapters. The product must not depend on one model family. At runtime, a preferred provider can be configured and a fallback provider can be used when the preferred provider is unavailable. For deterministic evaluation, pin the provider and model in the request.
+Providers are adapters. The product must not depend on one model family. At runtime, a preferred provider can be configured. `auto` uses a task-specific priority order and only considers configured providers. Cross-provider fallback is opt-in because it may send prompts and attachments to another processor. For deterministic evaluation, pin the provider and model in the request.
 
 Do not assume every provider supports identical modalities, tool calls, reasoning controls, or model limits. Each adapter must declare its feature set before the platform routes a task to it.
 
@@ -78,4 +78,4 @@ Each specialist needs versioned input/output schemas, bounded permissions, trace
 
 ## Model limitations
 
-The current provider adapters expose text and image input and pass a selectable reasoning-effort value to GPT and Grok. GPT and Grok use their Responses API; Anthropic uses Messages API. The platform does not yet expose native audio/video, persistent reasoning sessions, provider-specific function calling, or long-running multi-agent loops. Those require dedicated adapters and evaluation. See the roadmap.
+The current provider adapters expose text and image input and pass a selectable reasoning-effort value to GPT and Grok. Specialist requests may opt into a second-pass verification by the same provider/model; this can catch omissions but must not be described as independent review. GPT and Grok use their Responses API; Anthropic uses Messages API. The platform does not yet expose native audio/video, persistent reasoning sessions, provider-specific function calling, or long-running multi-agent loops. Those require dedicated adapters and evaluation. See the roadmap.
