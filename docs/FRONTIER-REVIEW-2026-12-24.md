@@ -7,7 +7,8 @@ This is a capability review based on public vendor documentation available on 24
 OpenAI's 11 December 2026 release describes GPT-6.3 Astra as its flagship for complex coding, visual design, research, and professional work. The API model page lists text, image, and audio input, and text output. OpenAI documents video understanding through a video-reading tool, persistent reasoning for long tool-using work, and support for the Responses API and Chat Completions. Its announcement says persistent mode can work for up to 24 hours in supported experiences.
 
 Implementation implications:
-- Native audio/video needs a Responses API adapter, not just the current chat-completions adapter.
+- The starter gateway now calls the Responses API for GPT-6.3 Astra and supports the model's documented reasoning-effort choices. The current gateway sends text and image content only; native audio/video, video_read, persistent reasoning, hosted shell, file search, code execution, and computer use are not yet wired into the app.
+- Native audio/video needs dedicated, permissioned Responses API adapters and media upload/stream handling.
 - Long-running tasks need durable task state, checkpoints, budgets, cancellation, and resumption.
 - Video needs timestamped frame/audio evidence and citations back to source time ranges.
 - Coding needs a sandboxed runner, test output, diffs, and independent review.
@@ -35,9 +36,10 @@ Sources:
 
 ## xAI — Grok 4.7 and companion media APIs
 
-xAI's Grok 4.7 documentation describes a model for coding, agentic work, and knowledge work, with text and image input, function calling, structured outputs, reasoning-effort settings, and a 500K context window. The xAI API product materials describe separate image, video, and voice APIs, rather than implying all media creation/understanding is one single model.
+xAI's Grok 4.7 documentation describes a model for coding, agentic work, and knowledge work, with text and image input, function calling, structured outputs, reasoning-effort settings, and a 500K context window. Current API documentation uses the Responses API at https://api.grok.com/v1 and recommends reasoning effort levels including xhigh. The xAI API product materials describe separate image, video, and voice APIs, rather than implying all media creation/understanding is one single model.
 
 Implementation implications:
+- The starter now uses the Responses API and current api.grok.com base URL for Grok 4.7, with a selectable reasoning-effort setting. Function calling, structured outputs, X search, and code execution are not yet exposed by JagX's gateway.
 - Add provider-specific tool/function calling and structured-output contracts.
 - Add web and X search as separately permissioned research tools with provenance.
 - Treat image, video, and voice as different adapters with separate limits and safety checks.
