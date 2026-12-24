@@ -76,6 +76,8 @@ A repeatable benchmark pack lives in `evals/`. Start the API and run the same ta
 python scripts/run_benchmark.py --provider openai --effort high --output results/openai.json
 python scripts/run_benchmark.py --provider anthropic --effort high --output results/claude.json
 python scripts/run_benchmark.py --provider xai --effort xhigh --output results/grok.json
+python scripts/run_benchmark.py --provider auto --category agent --output results/agent.json
+python scripts/run_benchmark.py --tasks evals/african-languages.json --provider auto --effort high --output results/african-languages.json
 ~~~
 
 The runner records outputs, source URLs, model IDs, and latency. Reviewers score the rubrics separately; no unverified automatic winner is declared. Research tasks require a configured Tavily key. See `evals/README.md`.
