@@ -23,10 +23,11 @@ Sources:
 Anthropic announced Opus 5.6 and Sonnet 5.6 on 21 December 2026. Its materials describe improvements in coding, analysis, vision, spatial awareness, interactive simulations, dense charts and documents, 3D design, and computer use. The Opus 5.6 API model page specifies text and image input, a 1M-token context window, and a 128K output limit. Anthropic's current model guidance also lists Fable 5.2 for demanding long-horizon agentic work.
 
 Implementation implications:
+- The starter now sends Claude Opus 5.6 requests through Messages API using adaptive thinking and the `output_config.effort` setting. Its public adapter still exposes text and image input only; computer use and tool loops are not connected yet.
 - Build vision and spatial reasoning as first-class tasks, not a separate upload widget only.
 - Computer use needs a permissioned screen/desktop adapter, visual state checks, action confirmation, and rollback.
 - Long-running agents need checkpoints and verification rather than unbounded loops.
-- Read the model-specific data-retention terms before sending sensitive customer or government data.
+- Claude Opus 5.6 requires 30-day data retention unless the organization qualifies for zero data retention; verify the organization's contractual status and data policy before routing sensitive customer or government data to it.
 
 Sources:
 - https://www.anthropic.com/claude-opus-5-6-and-sonnet-5-6
