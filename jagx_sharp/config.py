@@ -17,7 +17,7 @@ class Settings(BaseSettings):
         validation_alias="JAGX_CORS_ORIGINS",
     )
     max_upload_mb: int = Field(default=8, validation_alias="JAGX_MAX_UPLOAD_MB")
-    request_timeout_seconds: int = Field(default=90, validation_alias="JAGX_REQUEST_TIMEOUT_SECONDS")
+    request_timeout_seconds: int = Field(default=600, validation_alias="JAGX_REQUEST_TIMEOUT_SECONDS")
     default_provider: str = Field(default="openai", validation_alias="JAGX_DEFAULT_PROVIDER")
     allow_provider_fallback: bool = Field(default=False, validation_alias="JAGX_ALLOW_PROVIDER_FALLBACK")
 
@@ -30,7 +30,7 @@ class Settings(BaseSettings):
     anthropic_model: str = "claude-opus-5-6"
 
     xai_api_key: str = ""
-    xai_base_url: str = "https://api.x.ai/v1"
+    xai_base_url: str = "https://api.grok.com/v1"
     xai_model: str = "grok-4.7"
 
     tavily_api_key: str = ""
