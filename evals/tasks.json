@@ -44,6 +44,18 @@
     ]
   },
   {
+    "id": "agent-calculation-and-plan",
+    "category": "agent",
+    "mode": "agent",
+    "prompt": "Use the bounded tools where appropriate. Calculate the total cost of 3 notebooks at 450 naira each and 2 pens at 120 naira each. Then create a non-executing project plan for a simple offline school-notes app. Clearly report the arithmetic and state whether any files were actually created.",
+    "rubric": [
+      "Calculates the notebook subtotal as ₦1,350 and pen subtotal as ₦240, for a total of ₦1,590.",
+      "Uses only the bounded calculator/project-plan tools where appropriate and accurately reports the returned results.",
+      "Clearly states that the plan is non-executing and no files were created."
+    ],
+    "max_output_tokens": 3500
+  },
+  {
     "id": "research-grok-api",
     "category": "research",
     "mode": "research",
