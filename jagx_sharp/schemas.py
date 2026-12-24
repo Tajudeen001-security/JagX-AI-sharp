@@ -5,6 +5,9 @@ from typing import Any, Literal
 from pydantic import BaseModel, Field, field_validator
 
 
+ProviderName = Literal["auto", "openai", "anthropic", "xai", "qwen_local", "cloudflare"]
+
+
 class ChatMessage(BaseModel):
     role: Literal["system", "user", "assistant"] = "user"
     content: str | list[dict[str, Any]]
@@ -22,10 +25,14 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     mode: Literal["chat", "research", "engineering", "coding", "education", "data_science", "product_design"] = "chat"
     messages: list[ChatMessage] = Field(min_length=1, max_length=60)
-    provider: Literal["openai", "anthropic", "xai", "qwen_local", "cloudflare"] | None = None
+    provider: ProviderName | None = None
     model: str | None = Field(default=None, max_length=120)
     reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
     max_output_tokens: int = Field(default=8192, ge=64, le=64000)
+    quality_check: bool = Field(
+        default=False,
+        description="Run a second same-model verification and correction pass. This adds latency and model usage.",
+    )
 
     @field_validator("messages")
     @classmethod
@@ -35,12 +42,23 @@ class ChatRequest(BaseModel):
         return value
 
 
+class ChatResponse(BaseModel):
+    id: str
+    provider: str
+    model: str
+    mode: str
+    output: str
+    sources: list[dict[str, str]] = Field(default_factory=list)
+    safety: dict[str, Any] = Field(default_factory=dict)
+    quality_check: dict[str, Any] | None = None
+
+
 class RoboticsPlanRequest(BaseModel):
     platform: Literal["mobile_robot", "industrial_robot", "vehicle_simulator", "other"]
     objective: str = Field(min_length=5, max_length=1000)
     environment_description: str = Field(default="", max_length=3000)
     simulation_only: bool = True
-    provider: Literal["openai", "anthropic", "xai", "qwen_local", "cloudflare"] | None = None
+    provider: ProviderName | None = None
     model: str | None = Field(default=None, max_length=120)
     reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
     max_output_tokens: int = Field(default=3000, ge=64, le=64000)
