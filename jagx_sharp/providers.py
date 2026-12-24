@@ -36,6 +36,22 @@ def _as_responses_content(content: str | list[dict[str, Any]]) -> str | list[dic
     return converted
 
 
+def _as_chat_completions_content(content: str | list[dict[str, Any]]) -> str | list[dict[str, Any]]:
+    """Convert neutral content into OpenAI-compatible Chat Completions blocks."""
+    if isinstance(content, str):
+        return content
+    converted: list[dict[str, Any]] = []
+    for part in content:
+        if part.get("type") == "text":
+            converted.append({"type": "text", "text": str(part.get("text", ""))})
+        elif part.get("type") == "image_url":
+            image = part.get("image_url", {})
+            url = image.get("url") if isinstance(image, dict) else None
+            if isinstance(url, str) and url.startswith("data:image/"):
+                converted.append({"type": "image_url", "image_url": {"url": url}})
+    return converted
+
+
 def _as_anthropic_content(content: str | list[dict[str, Any]]) -> str | list[dict[str, Any]]:
     """Convert the platform's neutral content format to Anthropic content blocks."""
     if isinstance(content, str):
@@ -90,6 +106,8 @@ class ModelGateway:
             available.append("anthropic")
         if self.settings.xai_api_key:
             available.append("xai")
+        if self.settings.qwen_local_base_url:
+            available.append("qwen_local")
         return available
 
     async def _responses(
@@ -197,6 +215,55 @@ class ModelGateway:
             raise ProviderUnavailable("anthropic returned empty output")
         return output, str(data.get("model") or model or self.settings.anthropic_model)
 
+
+    async def _qwen_local(
+        self,
+        messages: list[ChatMessage],
+        model: str | None,
+        reasoning_effort: str,
+        max_output_tokens: int,
+    ) -> tuple[str, str]:
+        """Call a self-hosted Qwen4 vLLM/SGLang OpenAI-compatible endpoint."""
+        payload = {
+            "model": model or self.settings.qwen_local_model,
+            "messages": [
+                {"role": item.role, "content": _as_chat_completions_content(item.content)}
+                for item in messages
+            ],
+            "max_tokens": max_output_tokens,
+            "temperature": 1.0 if reasoning_effort in {"high", "xhigh"} else 0.7,
+            "top_p": 0.95 if reasoning_effort in {"high", "xhigh"} else 0.8,
+            "extra_body": {
+                "chat_template_kwargs": {
+                    "preserve_thinking": False,
+                    "reasoning_effort": "xhigh" if reasoning_effort == "xhigh" else reasoning_effort,
+                }
+            },
+        }
+        async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
+            response = await client.post(
+                f"{self.settings.qwen_local_base_url.rstrip('/')}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.settings.qwen_local_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+            )
+        if response.is_error:
+            raise ProviderUnavailable(
+                f"qwen_local returned HTTP {response.status_code}: {response.text[:500]}"
+            )
+        data = response.json()
+        choices = data.get("choices", [])
+        output = ""
+        if choices and isinstance(choices[0], dict):
+            message = choices[0].get("message", {})
+            if isinstance(message, dict):
+                output = str(message.get("content") or "").strip()
+        if not output:
+            raise ProviderUnavailable("qwen_local returned empty visible output")
+        return output, str(data.get("model") or model or self.settings.qwen_local_model)
+
     async def complete(
         self,
         messages: list[ChatMessage],
@@ -219,6 +286,10 @@ class ModelGateway:
                     )
                 elif candidate == "anthropic":
                     output, resolved_model = await self._anthropic(
+                        messages, model, reasoning_effort, max_output_tokens
+                    )
+                elif candidate == "qwen_local":
+                    output, resolved_model = await self._qwen_local(
                         messages, model, reasoning_effort, max_output_tokens
                     )
                 else:
