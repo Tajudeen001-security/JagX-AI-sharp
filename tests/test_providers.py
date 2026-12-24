@@ -75,7 +75,12 @@ class FakeResponse:
     text = ""
 
     def json(self):
-        return {"id": "resp_test", "model": "test-model", "output_text": "Mocked model answer"}
+        return {
+            "id": "resp_test",
+            "model": "test-model",
+            "output_text": "Mocked model answer",
+            "content": [{"type": "text", "text": "Mocked model answer"}],
+        }
 
 
 class FakeAsyncClient:
