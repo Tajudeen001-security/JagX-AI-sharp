@@ -333,3 +333,29 @@ async def test_qwen_local_direct_selection_fails_when_provider_is_disabled():
             messages=[ChatMessage(role="user", content="Hello")],
             provider="qwen_local",
         )
+
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_rejects_model_override_and_oversized_image_before_network(monkeypatch):
+    settings = Settings(_env_file=None)
+    settings.cloudflare_ai_api_key = "test-worker-secret"
+    gateway = ModelGateway(settings)
+
+    with pytest.raises(ProviderUnavailable, match="custom model overrides are unsupported"):
+        await gateway.complete(
+            messages=[ChatMessage(role="user", content="Hello")],
+            provider="cloudflare",
+            model="some-other-model",
+        )
+
+    oversized_url = "data:image/png;base64," + ("A" * 7_100_000)
+    message = ChatMessage(
+        role="user",
+        content=[{"type": "image_url", "image_url": {"url": oversized_url}}],
+    )
+    with pytest.raises(ProviderUnavailable, match="limited to 5 MB"):
+        await gateway.complete(
+            messages=[message],
+            provider="cloudflare",
+        )
