@@ -393,9 +393,11 @@ async function authenticateAndLimit(request, env) {
   return null;
 }
 
-async function handleChat(request, env, agentMode = false) {
-  const authFailure = await authenticateAndLimit(request, env);
-  if (authFailure) return authFailure;
+async function handleChat(request, env, agentMode = false, skipSecurity = false) {
+  if (!skipSecurity) {
+    const authFailure = await authenticateAndLimit(request, env);
+    if (authFailure) return authFailure;
+  }
 
   let payload;
   try {
@@ -514,7 +516,7 @@ async function handleVision(request, env) {
     headers: { authorization: request.headers.get("authorization"), "content-type": "application/json" },
     body: JSON.stringify(payload)
   });
-  return handleChat(synthetic, env, false);
+  return handleChat(synthetic, env, false, true);
 }
 
 async function handleRoboticsPlan(request, env) {
@@ -544,7 +546,7 @@ async function handleRoboticsPlan(request, env) {
       max_output_tokens: 6000
     })
   });
-  const response = await handleChat(fake, env, false);
+  const response = await handleChat(fake, env, false, true);
   const result = await response.json();
   return json({
     ...result,
