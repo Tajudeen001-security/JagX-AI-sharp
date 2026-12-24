@@ -29,7 +29,7 @@ flowchart TD
 - config.py: environment settings and secrets configuration.
 - schemas.py: typed API request contracts.
 - policy.py: the shared system policy and non-actuating robotics response.
-- providers.py: OpenAI-compatible and Anthropic request adapters, with provider fallback.
+- providers.py: OpenAI Responses API, xAI Responses API, and Anthropic Messages API adapters. Cross-provider fallback is disabled by default.
 - research.py: optional Tavily search returning titles, URLs, and short source passages.
 - agent.py: bounded orchestration for chat, research, and engineering tasks.
 - main.py: HTTP API, upload validation, authentication, and safety-bounded robotics proposals.
@@ -78,4 +78,4 @@ Each specialist needs versioned input/output schemas, bounded permissions, trace
 
 ## Model limitations
 
-The current provider adapter supports text and image input. It does not yet expose native audio/video, persistent reasoning sessions, provider-specific function calling, or long-running multi-agent loops. Those require dedicated adapters and evaluation. See the roadmap.
+The current provider adapters expose text and image input and pass a selectable reasoning-effort value to GPT and Grok. GPT and Grok use their Responses API; Anthropic uses Messages API. The platform does not yet expose native audio/video, persistent reasoning sessions, provider-specific function calling, or long-running multi-agent loops. Those require dedicated adapters and evaluation. See the roadmap.
