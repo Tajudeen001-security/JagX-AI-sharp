@@ -13,6 +13,7 @@
 - [x] Cloudflare Workers AI provider adapter for JagX app backends.
 - [x] Task-aware `auto` provider routing with explicit fallback controls.
 - [x] Optional same-model answer verification pass for higher-assurance responses.
+- [x] Bounded Cloudflare tool-agent mode (calculator, project-plan generator, and capability lookup) through the Python API.
 - [x] Deploy Cloudflare Worker API with Qwen vision model, bounded tools and per-IP rate limiting (secret configuration still required).
 - [ ] Run an installed-environment test and fix any integration issues.
 - [x] Add rate limits, structured logs, tracing, and deployment configuration.
