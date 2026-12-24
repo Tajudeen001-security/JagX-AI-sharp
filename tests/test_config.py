@@ -24,3 +24,10 @@ def test_jagx_environment_aliases_are_loaded(monkeypatch):
     assert settings.cloudflare_ai_base_url == "https://worker.example.test"
     assert settings.cloudflare_ai_api_key == "worker-secret"
     assert settings.qwen_local_enabled is True
+
+
+
+def test_auto_provider_is_the_default(monkeypatch):
+    monkeypatch.delenv("JAGX_DEFAULT_PROVIDER", raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.default_provider == "auto"
