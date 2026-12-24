@@ -129,7 +129,7 @@ async def capabilities() -> dict[str, Any]:
     gateway = ModelGateway(settings)
     return {
         "product": "JagX AI Sharp",
-        "version": "0.1.0",
+        "version": "0.2.0",
         "configured_providers": gateway.available(),
         "default_provider": settings.default_provider,
         "task_modes": [
