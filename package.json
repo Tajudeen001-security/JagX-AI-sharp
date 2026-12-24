@@ -1,0 +1,8 @@
+{
+  "name": "jagx-ai-sharp-cloudflare",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test:worker": "node --test tests/cloudflare-worker.test.mjs"
+  }
+}
