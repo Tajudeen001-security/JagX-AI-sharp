@@ -22,6 +22,8 @@ def test_capabilities_do_not_claim_unimplemented_media_or_hardware():
     assert features["reasoning_effort_controls"] is True
     assert "product_design" in response.json()["task_modes"]
     assert "coding" in response.json()["task_modes"]
+    assert "agent" in response.json()["task_modes"]
+    assert features["bounded_agent_tools"] is True
 
 
 def test_remote_image_urls_are_rejected():
