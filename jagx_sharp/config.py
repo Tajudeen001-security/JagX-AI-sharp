@@ -43,8 +43,8 @@ class Settings(BaseSettings):
     @classmethod
     def validate_provider(cls, value: str) -> str:
         value = value.strip().lower()
-        if value not in {"openai", "anthropic", "xai", "qwen_local"}:
-            raise ValueError("default_provider must be openai, anthropic, xai, or qwen_local")
+        if value not in {"openai", "anthropic", "xai", "qwen_local", "cloudflare"}:
+            raise ValueError("default_provider must be openai, anthropic, xai, qwen_local, or cloudflare")
         return value
 
     @field_validator("max_upload_mb")
