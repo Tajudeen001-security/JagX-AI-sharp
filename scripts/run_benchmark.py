@@ -59,7 +59,11 @@ def run_task(
                 "objective": task["objective"],
                 "environment_description": task.get("environment_description", ""),
                 "simulation_only": True,
+                "reasoning_effort": effort,
+                "max_output_tokens": task.get("max_output_tokens", 4096),
             }
+            if provider:
+                payload["provider"] = provider
         else:
             path = "/v1/chat"
             payload = {
