@@ -162,6 +162,16 @@ async def analyze_image(
     mime = mime_by_format.get(image_format)
     if not mime:
         raise HTTPException(status_code=415, detail="Only JPEG, PNG, or WebP images are accepted")
+    # Re-encode without EXIF or other source metadata before sending the pixels to a provider.
+    clean_mode = "RGB" if image_format == "JPEG" or "A" not in image.getbands() else "RGBA"
+    clean_image = Image.new(clean_mode, image.size)
+    clean_image.paste(image.convert(clean_mode))
+    sanitized = io.BytesIO()
+    save_options = {"format": image_format}
+    if image_format == "JPEG":
+        save_options["quality"] = 90
+    clean_image.save(sanitized, **save_options)
+    raw = sanitized.getvalue()
     data_url = f"data:{mime};base64,{base64.b64encode(raw).decode('ascii')}"
     payload = ChatRequest(
         mode="engineering" if "design" in question.lower() or "prototype" in question.lower() else "chat",
