@@ -8,6 +8,12 @@ from jagx_sharp.schemas import ChatMessage, ChatRequest
 
 
 MODE_INSTRUCTIONS = {
+    "agent": (
+        "Act as a task orchestrator. Break complex goals into verifiable steps, use only the bounded "
+        "tools supplied by the selected provider, and clearly distinguish completed tool actions from "
+        "plans. Never claim to modify files, deploy services, browse the web, or control devices unless "
+        "an enabled tool actually returned that result."
+    ),
     "coding": (
         "Act as a senior software engineer. Clarify requirements from available context, "
         "design maintainable architecture, write complete and secure code, include tests, "
@@ -78,7 +84,7 @@ class Agent:
             )
 
         messages.insert(0, ChatMessage(role="system", content=system))
-        output, provider, resolved_model = await self.gateway.complete(
+        output, provider, resolved_model, provider_metadata = await self.gateway.complete(
             messages=messages,
             provider=request.provider,
             model=request.model,
@@ -110,13 +116,13 @@ class Agent:
                 ),
             ]
             try:
-                reviewed, review_provider, review_model = await self.gateway.complete(
+                reviewed, review_provider, review_model, _review_metadata = await self.gateway.complete(
                     messages=review_messages,
                     provider=provider,
                     model=resolved_model,
                     reasoning_effort=request.reasoning_effort,
                     max_output_tokens=request.max_output_tokens,
-                    task_mode=request.mode,
+                    task_mode="chat" if request.mode == "agent" else request.mode,
                 )
                 if reviewed.strip():
                     output = reviewed.strip()
@@ -140,9 +146,10 @@ class Agent:
             "output": output,
             "sources": sources,
             "quality_check": quality_check,
+            "provider_metadata": provider_metadata,
             "safety": {
                 "physical_actuation": "disabled",
                 "human_oversight": True,
-                "external_tools_used": ["web_search"] if sources else [],
+                "external_tools_used": (["web_search"] if sources else []) + (["bounded_cloudflare_tools"] if provider_metadata.get("tool_calls", 0) else []),
             },
         }
