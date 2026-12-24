@@ -277,7 +277,7 @@ class ModelGateway:
         """Call the JagX AI Sharp Cloudflare Worker using a server-side bearer secret."""
         if not self.settings.cloudflare_ai_api_key:
             raise ProviderUnavailable("Cloudflare JagX API key is not configured")
-        system_prompt = "\\n\\n".join(
+        system_prompt = "\n\n".join(
             item.content for item in messages
             if item.role == "system" and isinstance(item.content, str)
         )
