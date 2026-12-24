@@ -19,6 +19,9 @@ def test_capabilities_do_not_claim_unimplemented_media_or_hardware():
     assert features["audio_input"] is False
     assert features["video_input"] is False
     assert features["direct_device_control"] is False
+    assert features["reasoning_effort_controls"] is True
+    assert "product_design" in response.json()["task_modes"]
+    assert "coding" in response.json()["task_modes"]
 
 
 def test_remote_image_urls_are_rejected():
