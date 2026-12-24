@@ -10,6 +10,9 @@ def test_jagx_environment_aliases_are_loaded(monkeypatch):
     monkeypatch.setenv("JAGX_MAX_UPLOAD_MB", "5")
     monkeypatch.setenv("JAGX_DEFAULT_PROVIDER", "cloudflare")
     monkeypatch.setenv("JAGX_ALLOW_PROVIDER_FALLBACK", "false")
+    monkeypatch.setenv("JAGX_CLOUDFLARE_AI_BASE_URL", "https://worker.example.test")
+    monkeypatch.setenv("JAGX_CLOUDFLARE_AI_API_KEY", "worker-secret")
+    monkeypatch.setenv("JAGX_QWEN_LOCAL_ENABLED", "true")
 
     settings = Settings(_env_file=None)
     assert settings.environment == "production"
@@ -18,3 +21,6 @@ def test_jagx_environment_aliases_are_loaded(monkeypatch):
     assert settings.max_upload_mb == 5
     assert settings.default_provider == "cloudflare"
     assert settings.allow_provider_fallback is False
+    assert settings.cloudflare_ai_base_url == "https://worker.example.test"
+    assert settings.cloudflare_ai_api_key == "worker-secret"
+    assert settings.qwen_local_enabled is True
