@@ -8,10 +8,11 @@ The goal is a dependable general-purpose intelligence system that can research, 
 
 ## What is in this first foundation
 
-- Provider-neutral model gateway for OpenAI-compatible APIs, xAI, and Anthropic.
-- Image input for visual question answering and image analysis.
+- Provider routing through the OpenAI Responses API, xAI Responses API, and Anthropic Messages API.
+- Text and image understanding through all three current provider adapters.
+- Selectable reasoning effort for GPT, Grok, and Claude Opus.
+- Specialist modes for research, coding, systems engineering, education, data science, and product/hardware design.
 - Optional web research through Tavily, returning source URLs.
-- A central agent workflow with explicit modes and bounded behavior.
 - Robotics/autonomy planning contracts that are proposal-only and simulation-first.
 - Health, capability, policy, and image-analysis API routes.
 - Tests, Docker packaging, and architecture/safety/roadmap documentation.
@@ -34,7 +35,7 @@ uvicorn jagx_sharp.main:app --reload
 
 Open http://127.0.0.1:8000/docs.
 
-Set at least one provider key in .env before making model requests. You can configure OpenAI, Anthropic, and xAI independently. Model IDs and provider endpoints are configurable; availability and price depend on each provider account.
+Set the provider key you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=openai, anthropic, or xai. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
 
 ## Example: chat
 
@@ -42,8 +43,9 @@ Set at least one provider key in .env before making model requests. You can conf
 curl http://127.0.0.1:8000/v1/chat \
   -H "Content-Type: application/json" \
   -d '{
-    "mode": "chat",
-    "messages": [{"role": "user", "content": "Explain how a lithium-ion battery works."}]
+    "mode": "coding",
+    "reasoning_effort": "high",
+    "messages": [{"role": "user", "content": "Design a secure, production-ready login API and provide tests."}]
   }'
 ~~~
 
@@ -58,6 +60,12 @@ curl -X POST http://127.0.0.1:8000/v1/vision/analyze \
 ## Configuration
 
 Copy .env.example to .env. Do not commit real API keys. JAGX_API_KEY can protect the API; when configured, send it as the X-API-Key header. This is currently a trusted server-to-server key: never embed it in a browser or mobile app. Provider fallback is off by default so prompts are not silently sent to a second provider.
+
+The available modes are `chat`, `research`, `engineering`, `coding`, `education`, `data_science`, and `product_design`. Set `mode` to `research` to retrieve source links, or `product_design` to develop a phone/electronics product specification. Use `/v1/robotics/plan` for a reviewable simulation proposal.
+
+## Not implemented yet
+
+Native voice/audio, video input, live camera sessions, persistent memory, browser and mouse control, autonomous desktop operation, code execution, multi-agent tool loops, and live robot/vehicle control are not exposed by this first API foundation. They are tracked in the roadmap; camera, microphone, screen, and hardware access must require visible user permission.
 
 ## Product principles
 
