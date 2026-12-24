@@ -12,7 +12,7 @@ const MODE_INSTRUCTIONS = {
   education: "Teach from first principles with clear definitions and worked examples. Check calculations and adapt to the learner.",
   data_science: "Use reproducible methods. Check data grain, missingness, uncertainty, units, and confounders. Do not infer causation from correlation.",
   product_design: "Design products with requirements, user needs, architecture, component classes, power, thermal, radio, safety, manufacturing, repairability, certification, risks, and prototype tests.",
-  robotics: "Produce non-actuating, simulation-first civilian robotics proposals. Never provide actuator commands, weapon control, target selection, or lethal decision automation. Include human override and independent safety systems.",
+  robotics: "Produce non-actuating, simulation-first civilian robotics proposals. Never provide instructions that enable physical harm or unsupervised control of dangerous systems. Include human override and independent safety systems.",
   agent: "Use the available bounded tools only when useful. Verify tool results and explain what was actually done. Never invent tool actions."
 };
 
@@ -529,7 +529,7 @@ async function handleRoboticsPlan(request, env) {
   const platform = ["mobile_robot", "industrial_robot", "vehicle_simulator", "other"].includes(body.platform) ? body.platform : "other";
   const prompt = [
     "Prepare a non-actuating engineering proposal for simulation and qualified human review.",
-    "Do not issue commands for motors, steering, weapons, flight or physical actuators.",
+    "Do not issue commands for motors, steering, flight or other physical actuators.",
     "Focus on civilian safety, accessibility, logistics, inspection, agriculture or emergency response.",
     "Include requirements, sensor assumptions, architecture, simulation scenarios, fault handling, independent safety controller, emergency stop, human override, validation metrics and limitations.",
     `Platform: ${platform}`,
