@@ -130,6 +130,7 @@ class Agent:
                         "performed": True,
                         "review_provider": review_provider,
                         "review_model": review_model,
+                        "review_usage": _review_metadata.get("usage"),
                         "result": "review pass completed",
                         "output_revised": output != draft_output,
                     })
