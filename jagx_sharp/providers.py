@@ -108,6 +108,8 @@ class ModelGateway:
             available.append("xai")
         if self.settings.qwen_local_base_url:
             available.append("qwen_local")
+        if self.settings.cloudflare_ai_api_key:
+            available.append("cloudflare")
         return available
 
     async def _responses(
@@ -264,6 +266,52 @@ class ModelGateway:
             raise ProviderUnavailable("qwen_local returned empty visible output")
         return output, str(data.get("model") or model or self.settings.qwen_local_model)
 
+
+    async def _cloudflare(
+        self,
+        messages: list[ChatMessage],
+        model: str | None,
+        reasoning_effort: str,
+        max_output_tokens: int,
+    ) -> tuple[str, str]:
+        """Call the JagX AI Sharp Cloudflare Worker using a server-side bearer secret."""
+        if not self.settings.cloudflare_ai_api_key:
+            raise ProviderUnavailable("Cloudflare JagX API key is not configured")
+        system_prompt = "\\n\\n".join(
+            item.content for item in messages
+            if item.role == "system" and isinstance(item.content, str)
+        )
+        conversation = [
+            {"role": item.role, "content": _as_chat_completions_content(item.content)}
+            for item in messages
+            if item.role in {"user", "assistant"}
+        ]
+        payload = {
+            "mode": "chat",
+            "messages": conversation,
+            "system_prompt": system_prompt[:8000],
+            "reasoning_effort": reasoning_effort if reasoning_effort in {"low", "medium", "xhigh"} else "medium",
+            "max_output_tokens": min(max_output_tokens, 8192),
+        }
+        async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
+            response = await client.post(
+                f"{self.settings.cloudflare_ai_base_url.rstrip('/')}/v1/chat",
+                headers={
+                    "Authorization": f"Bearer {self.settings.cloudflare_ai_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+            )
+        if response.is_error:
+            raise ProviderUnavailable(
+                f"cloudflare JagX Worker returned HTTP {response.status_code}: {response.text[:500]}"
+            )
+        data = response.json()
+        output = data.get("output")
+        if not isinstance(output, str) or not output.strip():
+            raise ProviderUnavailable("cloudflare JagX Worker returned no visible output")
+        return output.strip(), str(data.get("model") or model or "@cf/qwen/qwen3.8-27b")
+
     async def complete(
         self,
         messages: list[ChatMessage],
@@ -290,6 +338,10 @@ class ModelGateway:
                     )
                 elif candidate == "qwen_local":
                     output, resolved_model = await self._qwen_local(
+                        messages, model, reasoning_effort, max_output_tokens
+                    )
+                elif candidate == "cloudflare":
+                    output, resolved_model = await self._cloudflare(
                         messages, model, reasoning_effort, max_output_tokens
                     )
                 else:
