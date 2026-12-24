@@ -19,6 +19,16 @@ The benchmark runner uses the same prompts for each provider and records respons
 
 The robotics case calls the simulation-proposal endpoint. It does not control a physical robot.
 
+## African-language evaluation
+
+A starter regional-language pack is available at `evals/african-languages.json`. Run it with:
+
+~~~bash
+python scripts/run_benchmark.py --tasks evals/african-languages.json --provider auto --effort high --output results/african-languages.json
+~~~
+
+Yorùbá, Hausa, Igbo, and Nigerian Pidgin examples are intentionally small starter cases, not a claim of language coverage. Have fluent speakers review the exact dialect, spelling, tone marks, idiom, and code-switching before using scores for model selection or public claims. Keep the reviewer blind to the provider.
+
 ## Scoring
 
 Use at least two independent reviewers when possible. Hide provider names while scoring. Score each rubric item as:
