@@ -12,8 +12,8 @@ class FakeGateway:
     async def complete(self, **kwargs):
         self.calls += 1
         if self.calls == 1:
-            return "Initial draft", "openai", "test-model"
-        return "Corrected final answer", "openai", "test-model"
+            return "Initial draft", "openai", "test-model", {}
+        return "Corrected final answer", "openai", "test-model", {}
 
 
 @pytest.mark.asyncio
@@ -31,6 +31,7 @@ async def test_quality_check_runs_a_second_pass_and_returns_corrected_answer(mon
     assert result["quality_check"]["requested"] is True
     assert result["quality_check"]["performed"] is True
     assert result["quality_check"]["method"] == "same-model second pass"
+    assert result["provider_metadata"] == {}
 
 
 @pytest.mark.asyncio
@@ -56,7 +57,7 @@ class FailingReviewGateway:
     async def complete(self, **kwargs):
         self.calls += 1
         if self.calls == 1:
-            return "Usable initial draft", "openai", "test-model"
+            return "Usable initial draft", "openai", "test-model", {}
         raise RuntimeError("Review provider unavailable")
 
 
