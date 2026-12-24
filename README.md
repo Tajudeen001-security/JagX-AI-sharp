@@ -62,7 +62,7 @@ curl -X POST http://127.0.0.1:8000/v1/vision/analyze \
 
 Copy .env.example to .env. Do not commit real API keys. JAGX_API_KEY can protect the API; when configured, send it as the X-API-Key header. This is currently a trusted server-to-server key: never embed it in a browser or mobile app. Provider fallback is off by default so prompts are not silently sent to a second provider.
 
-The available modes are `chat`, `research`, `engineering`, `coding`, `education`, `data_science`, and `product_design`. Set `mode` to `research` to retrieve source links, or `product_design` to develop a phone/electronics product specification. Use `/v1/robotics/plan` for a reviewable simulation proposal.
+The available modes are `chat`, `research`, `engineering`, `coding`, `education`, `data_science`, `product_design`, and `agent`. Agent mode uses only the Cloudflare Worker's bounded calculator, project-plan, and capability tools; it does not execute shell commands, edit files, browse the web, or deploy services. Set `mode` to `research` to retrieve source links, or `product_design` to develop a phone/electronics product specification. Use `/v1/robotics/plan` for a reviewable simulation proposal.
 
 ## Task-aware routing and answer verification
 
@@ -82,7 +82,7 @@ The runner records outputs, source URLs, model IDs, and latency. Reviewers score
 
 ## Cloudflare-hosted JagX inference
 
-A separately deployed Worker is available at `https://jagx-ai-sharp.gbadamositajudeenwan.workers.dev`. It uses Cloudflare Workers AI with Qwen 3.8 27B, a vision-capable model with reasoning and function calling. The Worker exposes chat, image analysis, a bounded tool agent, and simulation-only robotics proposals. It also enforces a 12-request-per-minute per-IP limit.
+A separately deployed Worker is available at `https://jagx-ai-sharp.gbadamositajudeenwan.workers.dev`. It uses Cloudflare Workers AI with Qwen 3.8 27B, a vision-capable model with reasoning and function calling. The Worker exposes chat, image analysis, a bounded tool agent (calculator, project-plan generator, and capability lookup), and simulation-only robotics proposals. The Python API can invoke that agent with mode `agent` when the Cloudflare secret is configured. It also enforces a 12-request-per-minute per-IP limit.
 
 Before inference can be used, configure a Worker secret named `JAGX_API_KEY` using the instructions in `docs/CLOUDFLARE-DEPLOYMENT.md`. Keep the matching key only in the server environment; never put it into a browser bundle or mobile app. Health and capability endpoints are public and do not invoke the model.
 
