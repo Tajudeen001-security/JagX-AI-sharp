@@ -35,7 +35,7 @@ uvicorn jagx_sharp.main:app --reload
 
 Open http://127.0.0.1:8000/docs.
 
-Set the provider key you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=openai, anthropic, or xai. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
+Set the provider key you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=openai, anthropic, xai, or qwen_local. For Qwen4, run a compatible vLLM/SGLang server separately and configure JAGX_QWEN_LOCAL_BASE_URL, JAGX_QWEN_LOCAL_API_KEY, and JAGX_QWEN_LOCAL_MODEL. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
 
 ## Example: chat
 
@@ -74,6 +74,12 @@ python scripts/run_benchmark.py --provider xai --effort xhigh --output results/g
 ~~~
 
 The runner records outputs, source URLs, model IDs, and latency. Reviewers score the rubrics separately; no unverified automatic winner is declared. Research tasks require a configured Tavily key. See `evals/README.md`.
+
+## Self-hosted open-weight model
+
+The gateway can route requests to a separately deployed Qwen4 endpoint using the OpenAI-compatible Chat Completions API. The initial recommended base is [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B), an Apache-2.0 multimodal MoE checkpoint. The model card documents 35B total parameters, about 3B active per token, image/video input, and compatibility with vLLM/SGLang. Its BF16 weights are about 56.8 GB before runtime/KV-cache overhead; a production server needs substantial GPU memory. No model weights are bundled here and no GPU service is started automatically.
+
+Set `JAGX_DEFAULT_PROVIDER=qwen_local` and configure the three `JAGX_QWEN_LOCAL_*` variables. For the launch notes, see `docs/SELF_HOSTED-QWEN.md`.
 
 ## Not implemented yet
 
