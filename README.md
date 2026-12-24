@@ -35,7 +35,7 @@ uvicorn jagx_sharp.main:app --reload
 
 Open http://127.0.0.1:8000/docs.
 
-Set the provider key you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=openai, anthropic, xai, or qwen_local. For Qwen4, run a compatible vLLM/SGLang server separately and configure JAGX_QWEN_LOCAL_BASE_URL, JAGX_QWEN_LOCAL_API_KEY, and JAGX_QWEN_LOCAL_MODEL. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
+Set the provider key you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=openai, anthropic, xai, qwen_local, or cloudflare. For Cloudflare-hosted JagX inference, set JAGX_CLOUDFLARE_AI_BASE_URL and JAGX_CLOUDFLARE_AI_API_KEY; the same secret must be configured on the Cloudflare Worker as JAGX_API_KEY. For Qwen4, run a compatible vLLM/SGLang server separately and configure JAGX_QWEN_LOCAL_BASE_URL, JAGX_QWEN_LOCAL_API_KEY, and JAGX_QWEN_LOCAL_MODEL. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
 
 ## Example: chat
 
@@ -74,6 +74,12 @@ python scripts/run_benchmark.py --provider xai --effort xhigh --output results/g
 ~~~
 
 The runner records outputs, source URLs, model IDs, and latency. Reviewers score the rubrics separately; no unverified automatic winner is declared. Research tasks require a configured Tavily key. See `evals/README.md`.
+
+## Cloudflare-hosted JagX inference
+
+A separately deployed Worker is available at `https://jagx-ai-sharp.gbadamositajudeenwan.workers.dev`. It uses Cloudflare Workers AI with Qwen 3.8 27B, a vision-capable model with reasoning and function calling. The Worker exposes chat, image analysis, a bounded tool agent, and simulation-only robotics proposals. It also enforces a 12-request-per-minute per-IP limit.
+
+Before inference can be used, configure a Worker secret named `JAGX_API_KEY` using the instructions in `docs/CLOUDFLARE-DEPLOYMENT.md`. Keep the matching key only in the server environment; never put it into a browser bundle or mobile app. Health and capability endpoints are public and do not invoke the model.
 
 ## Self-hosted open-weight model
 
