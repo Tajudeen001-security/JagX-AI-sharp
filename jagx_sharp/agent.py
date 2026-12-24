@@ -84,12 +84,58 @@ class Agent:
             model=request.model,
             reasoning_effort=request.reasoning_effort,
             max_output_tokens=request.max_output_tokens,
+            task_mode=request.mode,
         )
+
+        quality_check: dict[str, object] = {
+            "requested": bool(request.quality_check),
+            "performed": False,
+            "method": "same-model second pass",
+        }
+        if request.quality_check:
+            review_messages = messages + [
+                ChatMessage(role="assistant", content=output),
+                ChatMessage(
+                    role="user",
+                    content=(
+                        "Perform a strict verification pass on the preceding draft. Check it against "
+                        "the original request for factual consistency, arithmetic, completeness, "
+                        "internal contradictions, security issues, and unsupported claims. For research, "
+                        "check every citation against the supplied source material. Do not invent new "
+                        "facts or claim external verification. Return only the corrected final answer; "
+                        "preserve correct material and clearly mark any remaining uncertainty. Do not "
+                        "reveal private chain-of-thought."
+                    ),
+                ),
+            ]
+            try:
+                reviewed, review_provider, review_model = await self.gateway.complete(
+                    messages=review_messages,
+                    provider=provider,
+                    model=resolved_model,
+                    reasoning_effort=request.reasoning_effort,
+                    max_output_tokens=request.max_output_tokens,
+                    task_mode=request.mode,
+                )
+                if reviewed.strip():
+                    output = reviewed.strip()
+                    quality_check.update({
+                        "performed": True,
+                        "review_provider": review_provider,
+                        "review_model": review_model,
+                        "result": "reviewed and corrected",
+                    })
+            except Exception as exc:
+                # Do not discard a usable first answer because the optional review pass failed.
+                quality_check["result"] = "review pass unavailable; original answer retained"
+                quality_check["error_type"] = type(exc).__name__
+
         return {
             "provider": provider,
             "model": resolved_model,
             "output": output,
             "sources": sources,
+            "quality_check": quality_check,
             "safety": {
                 "physical_actuation": "disabled",
                 "human_oversight": True,
