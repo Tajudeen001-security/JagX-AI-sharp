@@ -90,7 +90,7 @@ Before inference can be used, configure a Worker secret named `JAGX_API_KEY` usi
 
 The gateway can route requests to a separately deployed Qwen4 endpoint using the OpenAI-compatible Chat Completions API. The initial recommended base is [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B), an Apache-2.0 multimodal MoE checkpoint. The model card documents 35B total parameters, about 3B active per token, image/video input, and compatibility with vLLM/SGLang. Its BF16 weights are about 56.8 GB before runtime/KV-cache overhead; a production server needs substantial GPU memory. No model weights are bundled here and no GPU service is started automatically.
 
-Set `JAGX_DEFAULT_PROVIDER=qwen_local` and configure the three `JAGX_QWEN_LOCAL_*` variables. For the launch notes, see `docs/SELF_HOSTED-QWEN.md`.
+Set `JAGX_QWEN_LOCAL_ENABLED=true`, choose `JAGX_DEFAULT_PROVIDER=qwen_local`, and configure the three `JAGX_QWEN_LOCAL_*` connection variables. For the launch notes, see `docs/SELF_HOSTED-QWEN.md`.
 
 ## Not implemented yet
 
