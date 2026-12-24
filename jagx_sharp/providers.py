@@ -106,9 +106,9 @@ class ModelGateway:
             available.append("anthropic")
         if self.settings.xai_api_key:
             available.append("xai")
-        if self.settings.qwen_local_base_url:
+        if self.settings.qwen_local_enabled and self.settings.qwen_local_base_url:
             available.append("qwen_local")
-        if self.settings.cloudflare_ai_api_key:
+        if self.settings.cloudflare_ai_base_url and self.settings.cloudflare_ai_api_key:
             available.append("cloudflare")
         return available
 
@@ -319,11 +319,26 @@ class ModelGateway:
         model: str | None = None,
         reasoning_effort: str = "medium",
         max_output_tokens: int = 2048,
+        task_mode: str = "chat",
     ) -> tuple[str, str, str]:
         preferred = provider or self.settings.default_provider
-        candidates = [preferred]
-        if self.settings.allow_provider_fallback and provider is None:
-            candidates += [name for name in self.available() if name != preferred]
+        available = self.available()
+        priorities = {
+            "coding": ["anthropic", "openai", "xai", "cloudflare", "qwen_local"],
+            "engineering": ["anthropic", "openai", "xai", "cloudflare", "qwen_local"],
+            "research": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
+            "data_science": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
+            "product_design": ["anthropic", "openai", "cloudflare", "xai", "qwen_local"],
+            "education": ["cloudflare", "openai", "anthropic", "xai", "qwen_local"],
+            "chat": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
+        }
+        if preferred == "auto":
+            ranked = [name for name in priorities.get(task_mode, priorities["chat"]) if name in available]
+            candidates = ranked if self.settings.allow_provider_fallback else ranked[:1]
+        else:
+            candidates = [preferred]
+            if self.settings.allow_provider_fallback and provider is None:
+                candidates += [name for name in available if name != preferred]
 
         errors: list[str] = []
         for candidate in candidates:
