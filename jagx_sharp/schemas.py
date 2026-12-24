@@ -23,7 +23,7 @@ class ChatMessage(BaseModel):
 
 
 class ChatRequest(BaseModel):
-    mode: Literal["chat", "research", "engineering", "coding", "education", "data_science", "product_design"] = "chat"
+    mode: Literal["chat", "research", "engineering", "coding", "education", "data_science", "product_design", "agent"] = "chat"
     messages: list[ChatMessage] = Field(min_length=1, max_length=60)
     provider: ProviderName | None = None
     model: str | None = Field(default=None, max_length=120)
@@ -51,6 +51,7 @@ class ChatResponse(BaseModel):
     sources: list[dict[str, str]] = Field(default_factory=list)
     safety: dict[str, Any] = Field(default_factory=dict)
     quality_check: dict[str, Any] | None = None
+    provider_metadata: dict[str, Any] = Field(default_factory=dict)
 
 
 class RoboticsPlanRequest(BaseModel):
