@@ -33,9 +33,19 @@ class Settings(BaseSettings):
     xai_base_url: str = "https://api.grok.com/v1"
     xai_model: str = "grok-4.7"
 
-    qwen_local_base_url: str = Field(default="http://localhost:8001/v1", validation_alias="JAGX_QWEN_LOCAL_BASE_URL")
+    qwen_local_enabled: bool = Field(default=False, validation_alias="JAGX_QWEN_LOCAL_ENABLED")
+    qwen_local_base_url: str = Field(
+        default="http://localhost:8001/v1",
+        validation_alias="JAGX_QWEN_LOCAL_BASE_URL",
+    )
     qwen_local_api_key: str = Field(default="EMPTY", validation_alias="JAGX_QWEN_LOCAL_API_KEY")
     qwen_local_model: str = Field(default="Qwen/Qwen4-35B-A3B", validation_alias="JAGX_QWEN_LOCAL_MODEL")
+
+    cloudflare_ai_base_url: str = Field(
+        default="https://jagx-ai-sharp.gbadamositajudeenwan.workers.dev",
+        validation_alias="JAGX_CLOUDFLARE_AI_BASE_URL",
+    )
+    cloudflare_ai_api_key: str = Field(default="", validation_alias="JAGX_CLOUDFLARE_AI_API_KEY")
 
     tavily_api_key: str = ""
 
@@ -43,8 +53,8 @@ class Settings(BaseSettings):
     @classmethod
     def validate_provider(cls, value: str) -> str:
         value = value.strip().lower()
-        if value not in {"openai", "anthropic", "xai", "qwen_local", "cloudflare"}:
-            raise ValueError("default_provider must be openai, anthropic, xai, qwen_local, or cloudflare")
+        if value not in {"auto", "openai", "anthropic", "xai", "qwen_local", "cloudflare"}:
+            raise ValueError("default_provider must be auto, openai, anthropic, xai, qwen_local, or cloudflare")
         return value
 
     @field_validator("max_upload_mb")
