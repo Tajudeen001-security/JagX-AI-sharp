@@ -11,9 +11,12 @@
 - [x] Initial cross-provider benchmark tasks, rubrics, and result runner.
 - [x] Self-hosted OpenAI-compatible Qwen4 provider adapter (server deployment remains operator-managed).
 - [x] Cloudflare Workers AI provider adapter for JagX app backends.
+- [x] Task-aware `auto` provider routing with explicit fallback controls.
+- [x] Optional same-model answer verification pass for higher-assurance responses.
 - [x] Deploy Cloudflare Worker API with Qwen vision model, bounded tools and per-IP rate limiting (secret configuration still required).
 - [ ] Run an installed-environment test and fix any integration issues.
-- [ ] Add rate limits, structured logs, tracing, and deployment configuration.
+- [x] Add rate limits, structured logs, tracing, and deployment configuration.
+- [ ] Add independent cross-model review with explicit data-sharing consent and separate cost budgets.
 
 ## Phase 1 — useful daily assistant
 
