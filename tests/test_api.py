@@ -50,3 +50,51 @@ def test_users_cannot_override_server_system_policy():
     }
     response = client.post("/v1/chat", json=payload)
     assert response.status_code == 422
+
+
+import base64
+from io import BytesIO
+
+import pytest
+from fastapi import HTTPException
+from PIL import Image, PngImagePlugin
+
+from jagx_sharp.main import _sanitize_image_bytes, _validate_message_images
+from jagx_sharp.schemas import ChatMessage
+
+
+def test_image_sanitizer_strips_png_metadata():
+    original = Image.new("RGB", (8, 8), "white")
+    metadata = PngImagePlugin.PngInfo()
+    metadata.add_text("private_location", "example GPS metadata")
+    buffer = BytesIO()
+    original.save(buffer, format="PNG", pnginfo=metadata)
+
+    result = _sanitize_image_bytes(buffer.getvalue(), "image/png")
+    clean_bytes = base64.b64decode(result.split(",", 1)[1])
+    clean_image = Image.open(BytesIO(clean_bytes))
+
+    assert result.startswith("data:image/png;base64,")
+    assert "private_location" not in clean_image.info
+
+
+def test_inline_image_without_data_separator_is_rejected():
+    message = ChatMessage(
+        role="user",
+        content=[
+            {"type": "image_url", "image_url": {"url": "data:image/png;base64"}}
+        ],
+    )
+    with pytest.raises(HTTPException) as exc:
+        _validate_message_images([message])
+    assert exc.value.status_code == 400
+
+
+def test_image_sanitizer_rejects_declared_format_mismatch():
+    image = Image.new("RGB", (8, 8), "white")
+    buffer = BytesIO()
+    image.save(buffer, format="PNG")
+
+    with pytest.raises(HTTPException) as exc:
+        _sanitize_image_bytes(buffer.getvalue(), "image/jpeg")
+    assert exc.value.status_code == 400
