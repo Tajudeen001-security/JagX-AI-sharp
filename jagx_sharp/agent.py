@@ -93,6 +93,7 @@ class Agent:
             "method": "same-model second pass",
         }
         if request.quality_check:
+            draft_output = output
             review_messages = messages + [
                 ChatMessage(role="assistant", content=output),
                 ChatMessage(
@@ -123,8 +124,11 @@ class Agent:
                         "performed": True,
                         "review_provider": review_provider,
                         "review_model": review_model,
-                        "result": "reviewed and corrected",
+                        "result": "review pass completed",
+                        "output_revised": output != draft_output,
                     })
+                else:
+                    quality_check["result"] = "review returned empty output; original answer retained"
             except Exception as exc:
                 # Do not discard a usable first answer because the optional review pass failed.
                 quality_check["result"] = "review pass unavailable; original answer retained"
