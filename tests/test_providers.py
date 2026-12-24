@@ -118,7 +118,7 @@ async def test_reasoning_providers_use_responses_api(monkeypatch, provider, expe
     else:
         settings.xai_api_key = "test-xai-key"
 
-    output, used_provider, used_model = await ModelGateway(settings).complete(
+    output, used_provider, used_model, metadata = await ModelGateway(settings).complete(
         messages=[ChatMessage(role="user", content="Solve this carefully.")],
         provider=provider,
         reasoning_effort="xhigh",
@@ -144,7 +144,7 @@ async def test_claude_messages_api_uses_adaptive_thinking_and_effort(monkeypatch
     settings = Settings(_env_file=None)
     settings.anthropic_api_key = "test-anthropic-key"
 
-    output, used_provider, used_model = await ModelGateway(settings).complete(
+    output, used_provider, used_model, metadata = await ModelGateway(settings).complete(
         messages=[ChatMessage(role="user", content="Review this system design.")],
         provider="anthropic",
         reasoning_effort="high",
@@ -179,11 +179,12 @@ async def test_qwen_local_provider_uses_openai_compatible_chat_completions(monke
 
     monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", QwenClient)
     settings = Settings(_env_file=None)
+    settings.qwen_local_enabled = True
     settings.qwen_local_base_url = "http://qwen.internal:8001/v1"
     settings.qwen_local_api_key = "test-local-key"
     settings.qwen_local_model = "Qwen/Qwen4-35B-A3B"
 
-    output, provider, model = await ModelGateway(settings).complete(
+    output, provider, model, metadata = await ModelGateway(settings).complete(
         messages=[ChatMessage(role="user", content="Inspect this image.")],
         provider="qwen_local",
         reasoning_effort="high",
@@ -221,7 +222,7 @@ async def test_cloudflare_jagx_worker_provider_uses_server_bearer_key(monkeypatc
     settings.cloudflare_ai_base_url = "https://jagx-ai-sharp.example.workers.dev"
     settings.cloudflare_ai_api_key = "test-worker-secret"
 
-    output, provider, model = await ModelGateway(settings).complete(
+    output, provider, model, metadata = await ModelGateway(settings).complete(
         messages=[
             ChatMessage(role="system", content="You are in coding mode. Return tests."),
             ChatMessage(role="user", content="Write a safe parser."),
@@ -255,7 +256,7 @@ async def test_auto_router_selects_specialist_provider_for_coding(monkeypatch):
         return "Reviewed coding answer", "claude-test-model"
 
     monkeypatch.setattr(gateway, "_anthropic", fake_anthropic)
-    output, provider, model = await gateway.complete(
+    output, provider, model, metadata = await gateway.complete(
         messages=[ChatMessage(role="user", content="Design a secure API.")],
         task_mode="coding",
     )
@@ -276,3 +277,55 @@ def test_qwen_local_is_not_reported_available_until_explicitly_enabled():
     assert "qwen_local" not in gateway.available()
     settings.qwen_local_enabled = True
     assert "qwen_local" in gateway.available()
+
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_agent_mode_uses_bounded_agent_endpoint_and_returns_tool_metadata(monkeypatch):
+    class AgentResponse(FakeResponse):
+        def json(self):
+            return {
+                "provider": "cloudflare-workers-ai",
+                "model": "@cf/qwen/qwen3.8-27b",
+                "output": "Calculated the result and prepared a plan.",
+                "tool_calls": 2,
+                "tool_limit_reached": False,
+                "usage": {"prompt_tokens": 120, "completion_tokens": 80},
+            }
+
+    class AgentClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return AgentResponse()
+
+    AgentClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", AgentClient)
+    settings = Settings(_env_file=None)
+    settings.cloudflare_ai_api_key = "test-worker-secret"
+
+    output, provider, model, metadata = await ModelGateway(settings).complete(
+        messages=[ChatMessage(role="user", content="Calculate this and create a plan.")],
+        provider="auto",
+        task_mode="agent",
+        reasoning_effort="high",
+        max_output_tokens=4096,
+    )
+
+    assert output == "Calculated the result and prepared a plan."
+    assert provider == "cloudflare"
+    assert model == "@cf/qwen/qwen3.8-27b"
+    assert metadata["tool_calls"] == 2
+    assert metadata["tool_limit_reached"] is False
+    sent = AgentClient.requests[0]
+    assert sent["url"] == settings.cloudflare_ai_base_url + "/v1/agent/run"
+    assert sent["json"]["mode"] == "agent"
+
+
+@pytest.mark.asyncio
+async def test_qwen_local_direct_selection_fails_when_provider_is_disabled():
+    settings = Settings(_env_file=None)
+    with pytest.raises(Exception, match="Qwen local provider is disabled"):
+        await ModelGateway(settings).complete(
+            messages=[ChatMessage(role="user", content="Hello")],
+            provider="qwen_local",
+        )
