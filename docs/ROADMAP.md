@@ -9,6 +9,7 @@
 - [x] Engineering mode and proposal-only robotics API.
 - [x] Upload validation, metadata stripping, API key middleware, docs, and starter tests.
 - [x] Initial cross-provider benchmark tasks, rubrics, and result runner.
+- [x] Self-hosted OpenAI-compatible Qwen4 provider adapter (server deployment remains operator-managed).
 - [ ] Run an installed-environment test and fix any integration issues.
 - [ ] Add rate limits, structured logs, tracing, and deployment configuration.
 
