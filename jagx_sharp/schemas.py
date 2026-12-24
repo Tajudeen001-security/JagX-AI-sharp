@@ -22,7 +22,7 @@ class ChatMessage(BaseModel):
 class ChatRequest(BaseModel):
     mode: Literal["chat", "research", "engineering", "coding", "education", "data_science", "product_design"] = "chat"
     messages: list[ChatMessage] = Field(min_length=1, max_length=60)
-    provider: Literal["openai", "anthropic", "xai", "qwen_local"] | None = None
+    provider: Literal["openai", "anthropic", "xai", "qwen_local", "cloudflare"] | None = None
     model: str | None = Field(default=None, max_length=120)
     reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
     max_output_tokens: int = Field(default=8192, ge=64, le=64000)
@@ -40,7 +40,7 @@ class RoboticsPlanRequest(BaseModel):
     objective: str = Field(min_length=5, max_length=1000)
     environment_description: str = Field(default="", max_length=3000)
     simulation_only: bool = True
-    provider: Literal["openai", "anthropic", "xai", "qwen_local"] | None = None
+    provider: Literal["openai", "anthropic", "xai", "qwen_local", "cloudflare"] | None = None
     model: str | None = Field(default=None, max_length=120)
     reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
     max_output_tokens: int = Field(default=3000, ge=64, le=64000)
