@@ -278,6 +278,25 @@ class ModelGateway:
         """Call the JagX AI Sharp Cloudflare Worker using a server-side bearer secret."""
         if not self.settings.cloudflare_ai_api_key:
             raise ProviderUnavailable("Cloudflare JagX API key is not configured")
+        cloudflare_model = "@cf/qwen/qwen3.8-27b"
+        if model and model != cloudflare_model:
+            raise ProviderUnavailable(
+                f"Cloudflare Worker is pinned to {cloudflare_model}; custom model overrides are unsupported"
+            )
+        max_image_data_url_chars = int(5 * 1024 * 1024 * 1.4 + 128)
+        for message in messages:
+            if not isinstance(message.content, list):
+                continue
+            for part in message.content:
+                if part.get("type") != "image_url":
+                    continue
+                image = part.get("image_url", {})
+                image_url = image.get("url") if isinstance(image, dict) else None
+                if isinstance(image_url, str) and image_url.startswith("data:image/"):
+                    if len(image_url) > max_image_data_url_chars:
+                        raise ProviderUnavailable(
+                            "Cloudflare image input is limited to 5 MB; use a smaller image"
+                        )
         system_prompt = "\n\n".join(
             item.content for item in messages
             if item.role == "system" and isinstance(item.content, str)
