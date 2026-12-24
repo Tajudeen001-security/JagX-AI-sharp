@@ -60,3 +60,97 @@ def test_anthropic_image_content_is_converted_to_base64_source():
             },
         },
     ]
+
+
+import pytest
+
+from jagx_sharp.config import Settings
+from jagx_sharp.providers import ModelGateway
+from jagx_sharp.schemas import ChatMessage
+
+
+class FakeResponse:
+    is_error = False
+    status_code = 200
+    text = ""
+
+    def json(self):
+        return {"id": "resp_test", "model": "test-model", "output_text": "Mocked model answer"}
+
+
+class FakeAsyncClient:
+    requests = []
+
+    def __init__(self, *args, **kwargs):
+        self.timeout = kwargs.get("timeout")
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, exc_type, exc, tb):
+        return False
+
+    async def post(self, url, headers=None, json=None):
+        self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+        return FakeResponse()
+
+
+@pytest.mark.asyncio
+@pytest.mark.parametrize(
+    ("provider", "expected_url"),
+    [
+        ("openai", "https://api.openai.com/v1/responses"),
+        ("xai", "https://api.grok.com/v1/responses"),
+    ],
+)
+async def test_reasoning_providers_use_responses_api(monkeypatch, provider, expected_url):
+    FakeAsyncClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", FakeAsyncClient)
+
+    settings = Settings(_env_file=None)
+    if provider == "openai":
+        settings.openai_api_key = "test-openai-key"
+    else:
+        settings.xai_api_key = "test-xai-key"
+
+    output, used_provider, used_model = await ModelGateway(settings).complete(
+        messages=[ChatMessage(role="user", content="Solve this carefully.")],
+        provider=provider,
+        reasoning_effort="xhigh",
+        max_output_tokens=8000,
+    )
+
+    assert output == "Mocked model answer"
+    assert used_provider == provider
+    assert used_model == "test-model"
+    sent = FakeAsyncClient.requests[0]
+    assert sent["url"] == expected_url
+    assert sent["json"]["reasoning"] == {"effort": "xhigh"}
+    assert sent["json"]["max_output_tokens"] == 8000
+    assert sent["json"]["store"] is False
+    assert sent["json"]["input"][0]["role"] == "user"
+
+
+@pytest.mark.asyncio
+async def test_claude_messages_api_uses_adaptive_thinking_and_effort(monkeypatch):
+    FakeAsyncClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", FakeAsyncClient)
+
+    settings = Settings(_env_file=None)
+    settings.anthropic_api_key = "test-anthropic-key"
+
+    output, used_provider, used_model = await ModelGateway(settings).complete(
+        messages=[ChatMessage(role="user", content="Review this system design.")],
+        provider="anthropic",
+        reasoning_effort="high",
+        max_output_tokens=16000,
+    )
+
+    assert output == "Mocked model answer"
+    assert used_provider == "anthropic"
+    assert used_model == "test-model"
+    sent = FakeAsyncClient.requests[0]
+    assert sent["url"] == "https://api.anthropic.com/v1/messages"
+    assert sent["json"]["thinking"] == {"type": "adaptive"}
+    assert sent["json"]["output_config"] == {"effort": "high"}
+    assert sent["headers"]["anthropic-version"] == "2026-10-21"
