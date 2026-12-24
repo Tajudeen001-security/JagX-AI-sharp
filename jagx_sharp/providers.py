@@ -286,11 +286,13 @@ class ModelGateway:
             for item in messages
             if item.role in {"user", "assistant"}
         ]
+        if len(conversation) > 40:
+            raise ProviderUnavailable("Cloudflare Worker accepts at most 40 conversation messages")
         payload = {
             "mode": "chat",
             "messages": conversation,
             "system_prompt": system_prompt[:8000],
-            "reasoning_effort": reasoning_effort if reasoning_effort in {"low", "medium", "xhigh"} else "medium",
+            "reasoning_effort": "xhigh" if reasoning_effort in {"high", "xhigh"} else reasoning_effort if reasoning_effort in {"low", "medium"} else "medium",
             "max_output_tokens": min(max_output_tokens, 8192),
         }
         async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
