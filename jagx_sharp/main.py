@@ -66,14 +66,27 @@ def _validate_message_images(messages: list[ChatMessage]) -> None:
                     status_code=400,
                     detail="Only user-uploaded data:image URLs are accepted; remote image URLs are disabled",
                 )
-            if ";base64," not in url:
-                raise HTTPException(status_code=400, detail="Image must use base64 data URL encoding")
+            header = url.split(",", 1)[0]
+            mime = header.replace("data:", "", 1).split(";", 1)[0]
+            if mime not in {"image/jpeg", "image/png", "image/webp"} or ";base64" not in header:
+                raise HTTPException(status_code=415, detail="Only base64 JPEG, PNG, and WebP images are accepted")
             try:
                 raw = base64.b64decode(url.split(",", 1)[1], validate=True)
             except (binascii.Error, ValueError) as exc:
                 raise HTTPException(status_code=400, detail="Invalid image encoding") from exc
             if len(raw) > settings.max_upload_mb * 1024 * 1024:
                 raise HTTPException(status_code=413, detail="Image exceeds the configured size limit")
+            try:
+                image = Image.open(io.BytesIO(raw))
+                image.verify()
+                image = Image.open(io.BytesIO(raw))
+                actual_mime = {"JPEG": "image/jpeg", "PNG": "image/png", "WEBP": "image/webp"}.get(
+                    (image.format or "").upper()
+                )
+                if actual_mime != mime or image.width * image.height > 30_000_000:
+                    raise HTTPException(status_code=400, detail="Image format or dimensions are invalid")
+            except (UnidentifiedImageError, OSError) as exc:
+                raise HTTPException(status_code=400, detail="The data URL does not contain a valid image") from exc
 
 
 @app.get("/health")
