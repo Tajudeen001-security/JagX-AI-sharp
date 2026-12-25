@@ -17,7 +17,7 @@ class Settings(BaseSettings):
         validation_alias="JAGX_CORS_ORIGINS",
     )
     max_upload_mb: int = Field(default=8, validation_alias="JAGX_MAX_UPLOAD_MB")
-    request_timeout_seconds: int = Field(default=600, validation_alias="JAGX_REQUEST_TIMEOUT_SECONDS")
+    request_timeout_seconds: int = Field(default=250, validation_alias="JAGX_REQUEST_TIMEOUT_SECONDS")
     default_provider: str = Field(default="auto", validation_alias="JAGX_DEFAULT_PROVIDER")
     allow_provider_fallback: bool = Field(default=False, validation_alias="JAGX_ALLOW_PROVIDER_FALLBACK")
 
@@ -41,6 +41,14 @@ class Settings(BaseSettings):
     qwen_local_api_key: str = Field(default="EMPTY", validation_alias="JAGX_QWEN_LOCAL_API_KEY")
     qwen_local_model: str = Field(default="Qwen/Qwen4-35B-A3B", validation_alias="JAGX_QWEN_LOCAL_MODEL")
 
+    cloudflare_account_id: str = Field(default="", validation_alias="CLOUDFLARE_ACCOUNT_ID")
+    cloudflare_api_token: str = Field(default="", validation_alias="CLOUDFLARE_API_TOKEN")
+    cloudflare_ai_model: str = Field(
+        default="@cf/qwen/qwen3.8-27b",
+        validation_alias="CLOUDFLARE_AI_MODEL",
+    )
+
+    # Optional legacy Worker bridge; direct Workers AI REST is preferred on Vercel.
     cloudflare_ai_base_url: str = Field(
         default="https://jagx-ai-sharp.gbadamositajudeenwan.workers.dev",
         validation_alias="JAGX_CLOUDFLARE_AI_BASE_URL",
