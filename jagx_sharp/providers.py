@@ -293,7 +293,7 @@ class ModelGateway:
                 f"Cloudflare model is pinned to {configured_model}; custom model overrides are unsupported"
             )
 
-        max_image_data_url_chars = int(5 * 1024 * 1024 * 1.4 + 128)
+        max_image_data_url_chars = int(5 * 1024 * 1024 * 4 / 3 + 256)
         for message in messages:
             if not isinstance(message.content, list):
                 continue
@@ -388,7 +388,7 @@ class ModelGateway:
             raise ProviderUnavailable(
                 f"Cloudflare Worker is pinned to {cloudflare_model}; custom model overrides are unsupported"
             )
-        max_image_data_url_chars = int(5 * 1024 * 1024 * 1.4 + 128)
+        max_image_data_url_chars = int(5 * 1024 * 1024 * 4 / 3 + 256)
         for message in messages:
             if not isinstance(message.content, list):
                 continue
