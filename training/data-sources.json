@@ -9,9 +9,10 @@
       "apache-2.0",
       "bsd-2-clause",
       "bsd-3-clause",
-      "public-domain"
+      "public-domain",
+      "cc-by-sa-4.0"
     ],
-    "notes": "The allowlist is a project gate, not legal advice. Verify each dataset and underlying work license, attribution duties, commercial rights, privacy, consent and applicable law before admitting a source."
+    "notes": "The allowlist is a project gate, not legal advice. Verify each dataset and underlying work license, attribution duties, commercial rights, privacy, consent and applicable law before admitting a source. CC BY-SA 4.0 remains conditional: document attribution and share-alike obligations and obtain legal review before source approval. An allowlisted license does not make a source approved."
   },
   "sources": [
     {
@@ -24,24 +25,76 @@
   ],
   "pending_source_candidates": [
     {
-      "source_id": "candidate-wikipedia",
+      "source_id": "sayari-african-languages-corpus-v1",
+      "repository": "Sayari-ai/AfricanLanguagesCorpusfinal_v1",
+      "license": "cc-by-sa-4.0",
       "status": "pending",
-      "reason": "Review current Wikimedia dataset terms, individual work licensing, attribution and share-alike requirements before ingestion."
+      "intended_use": "text pretraining and African-language coverage",
+      "reason": "Dataset card declares CC BY-SA 4.0 and contains Wikipedia-derived text across 68 African-language editions, including Yoruba, Hausa, Igbo and Nigerian Pidgin. Review attribution/share-alike conditions, the underlying Wikipedia content rights, data splits and source provenance before approval."
     },
     {
-      "source_id": "candidate-code-repositories",
+      "source_id": "african-languages-lab-multi-open",
+      "repository": "African-Languages-Lab/multi-open",
+      "license": "other",
       "status": "pending",
-      "reason": "Review each repository's license and source files; do not assume a repository-level license covers every artifact."
+      "intended_use": "parallel translation and African-language instruction tuning/evaluation",
+      "reason": "The public card marks license as other and says the full research corpus is access-restricted. Obtain the exact license and use only the released subset with explicit permission; do not ingest the full paper corpus."
     },
     {
-      "source_id": "candidate-african-language-corpora",
+      "source_id": "google-waxal-nlp",
+      "repository": "google/WaxalNLP",
+      "license": "cc-by-sa-4.0;cc-by-4.0",
       "status": "pending",
-      "reason": "Verify collection consent, language variety, speaker rights, license and suitability before ingestion."
+      "intended_use": "speech recognition and speech-language research",
+      "reason": "The card lists multiple licenses and source datasets. Resolve license at component/configuration/sample level, verify speaker consent and use restrictions, retain attribution and share-alike notices where required, and exclude any item with unclear rights."
     },
     {
-      "source_id": "candidate-scientific-publications",
+      "source_id": "wazobiaspeech-yoruba",
+      "repository": "Africanvoice/yoruba_african_voices",
+      "license": "cc-by-4.0",
       "status": "pending",
-      "reason": "Verify per-publication open-access license and figure/table rights."
+      "intended_use": "Yoruba ASR only",
+      "reason": "The card declares CC BY 4.0 and prohibits voice cloning/TTS adaptation, voice biometrics, speaker identification/mimicry, surveillance, profiling and commercial uses relying on identifying or imitating individuals. The visible Yoruba configuration examples appear inconsistent with the dataset language; resolve dataset schema/config before ingestion. Do not use for JagX voice cloning or TTS."
+    },
+    {
+      "source_id": "wazobiaspeech-igbo",
+      "repository": "Africanvoice/igbo_african_voice",
+      "license": "cc-by-4.0",
+      "status": "pending",
+      "intended_use": "Igbo ASR only",
+      "reason": "The card declares CC BY 4.0 and prohibits voice cloning/TTS adaptation, voice biometrics, speaker identification/mimicry, surveillance, profiling and commercial uses relying on identifying or imitating individuals. Do not use for JagX voice cloning or TTS."
+    },
+    {
+      "source_id": "wikimedia-wikipedia-multilingual",
+      "repository": "wikimedia/wikipedia",
+      "license": "cc-by-sa-3.0;gfdl",
+      "status": "pending",
+      "intended_use": "multilingual text pretraining",
+      "reason": "Repository metadata declares CC BY-SA 3.0 and GFDL. Dual-license, attribution, share-alike, GFDL and downstream redistribution obligations need source-specific legal review before any use."
+    },
+    {
+      "source_id": "codeparrot-github-code-clean",
+      "repository": "codeparrot/github-code-clean",
+      "license": "apache-2.0",
+      "status": "pending",
+      "intended_use": "programming-language pretraining and software engineering",
+      "reason": "The repository declares Apache 2.0, but its code is derived from many GitHub repositories. Verify underlying per-file/repository licenses, notices, generated or vendored content and provenance. Do not assume one repository-level label clears every source file."
+    },
+    {
+      "source_id": "code-search-net",
+      "repository": "code-search-net/code_search_net",
+      "license": "other",
+      "status": "pending",
+      "intended_use": "code search and code/documentation instruction tasks",
+      "reason": "Repository metadata uses license other and derives code/documentation from open-source repositories. Identify exact upstream terms and per-file rights before use."
+    },
+    {
+      "source_id": "deepmind-code-contests",
+      "repository": "deepmind/code_contests",
+      "license": "cc-by-4.0",
+      "status": "pending",
+      "intended_use": "competitive programming and algorithmic reasoning",
+      "reason": "The card declares CC BY 4.0 but lists problem sources from multiple contest platforms. Verify underlying problem-statement licenses/terms and attribution before commercial model training."
     }
   ]
 }
