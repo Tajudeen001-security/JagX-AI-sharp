@@ -354,6 +354,76 @@ async def test_cloudflare_direct_text_uses_gpt_oss_responses_api(monkeypatch):
 
 
 @pytest.mark.asyncio
+async def test_cloudflare_retries_incomplete_response_at_low_effort(monkeypatch):
+    class RetryResponse(FakeResponse):
+        def __init__(self, payload):
+            self.payload = payload
+            self.is_error = False
+            self.status_code = 200
+            self.text = ""
+
+        def json(self):
+            return self.payload
+
+    first = RetryResponse({
+        "success": True,
+        "result": {
+            "model": "@cf/openai/gpt-oss-120b",
+            "status": "incomplete",
+            "incomplete_details": {"reason": "max_output_tokens"},
+            "output_text": "",
+            "usage": {"input_tokens": 10, "output_tokens": 200, "total_tokens": 210, "neurons": 5},
+        },
+        "errors": [],
+    })
+    second = RetryResponse({
+        "success": True,
+        "result": {
+            "model": "@cf/openai/gpt-oss-120b",
+            "status": "completed",
+            "output_text": "Complete answer after retry.",
+            "usage": {"input_tokens": 11, "output_tokens": 15, "total_tokens": 26, "neurons": 1},
+        },
+        "errors": [],
+    })
+
+    class RetryClient(FakeAsyncClient):
+        requests = []
+
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return [first, second][len(self.__class__.requests) - 1]
+
+    RetryClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", RetryClient)
+    settings = Settings(_env_file=None)
+    settings.cloudflare_account_id = "test-account-id"
+    settings.cloudflare_api_token = "test-workers-ai-token"
+
+    output, provider, model, metadata = await ModelGateway(settings).complete(
+        messages=[ChatMessage(role="user", content="Solve a difficult problem completely.")],
+        provider="cloudflare",
+        reasoning_effort="high",
+        max_output_tokens=2048,
+    )
+
+    assert output == "Complete answer after retry."
+    assert provider == "cloudflare"
+    assert model == "@cf/openai/gpt-oss-120b"
+    assert len(RetryClient.requests) == 2
+    assert RetryClient.requests[0]["json"]["reasoning"] == {"effort": "medium"}
+    assert RetryClient.requests[1]["json"]["reasoning"] == {"effort": "low"}
+    assert metadata["reasoning_effort_requested"] == "high"
+    assert metadata["reasoning_effort_applied"] == "low"
+    assert metadata["reasoning_fallback_used"] is True
+    assert metadata["response_complete"] is True
+    assert metadata["usage"]["input_tokens"] == 21
+    assert metadata["usage"]["output_tokens"] == 215
+    assert metadata["usage"]["total_tokens"] == 236
+    assert metadata["usage"]["neurons"] == 6
+
+
+@pytest.mark.asyncio
 async def test_cloudflare_rejects_incomplete_gpt_oss_output(monkeypatch):
     class IncompleteResponse(FakeResponse):
         def json(self):
