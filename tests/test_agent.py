@@ -2,6 +2,7 @@ import pytest
 
 from jagx_sharp.agent import Agent
 from jagx_sharp.config import Settings
+from jagx_sharp.providers import ProviderUnavailable
 from jagx_sharp.schemas import ChatMessage, ChatRequest
 
 
@@ -58,7 +59,7 @@ class FailingReviewGateway:
         self.calls += 1
         if self.calls == 1:
             return "Usable initial draft", "openai", "test-model", {}
-        raise RuntimeError("Review provider unavailable")
+        raise ProviderUnavailable("Review provider unavailable")
 
 
 @pytest.mark.asyncio
