@@ -114,6 +114,7 @@ Native voice/audio, video input, live camera sessions, persistent memory, browse
 This project can support civilian autonomy research, accessibility, industrial inspection, logistics, maintenance, emergency preparedness, translation, and disaster response. It does not implement weapon control, autonomous targeting, or lethal decision-making. Hardware interfaces remain non-actuating by default.
 
 See:
+- Advanced capabilities and embodied AI: docs/ADVANCED-CAPABILITIES-AND-EMBODIED-AI.md
 - Architecture: docs/ARCHITECTURE.md
 - Safety boundaries: docs/SAFETY-BOUNDARIES.md
 - Frontier capability review (24 December 2026): docs/FRONTIER-REVIEW-2026-12-24.md
