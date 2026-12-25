@@ -62,6 +62,8 @@ def test_anthropic_image_content_is_converted_to_base64_source():
     ]
 
 
+from typing import Any, ClassVar
+
 import pytest
 
 from jagx_sharp.config import Settings
@@ -84,7 +86,7 @@ class FakeResponse:
 
 
 class FakeAsyncClient:
-    requests = []
+    requests: ClassVar[list[dict[str, Any]]] = []
 
     def __init__(self, *args, **kwargs):
         self.timeout = kwargs.get("timeout")
@@ -362,7 +364,7 @@ async def test_auto_router_selects_specialist_provider_for_coding(monkeypatch):
         return "Reviewed coding answer", "claude-test-model"
 
     monkeypatch.setattr(gateway, "_anthropic", fake_anthropic)
-    output, provider, model, metadata = await gateway.complete(
+    output, provider, model, _metadata = await gateway.complete(
         messages=[ChatMessage(role="user", content="Design a secure API.")],
         task_mode="coding",
     )
