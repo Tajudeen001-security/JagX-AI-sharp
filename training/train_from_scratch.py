@@ -173,7 +173,8 @@ def main():
     rows = build_corpus()
     cut = int(len(rows) * 0.92)
     train_rows, validation_rows = rows[:cut], rows[cut:]
-    render = lambda r: f"[USER]\n{r['prompt']}\n[ASSISTANT]\n{r['answer']} [EOS]"
+    def render(row):
+        return f"[USER]\\n{row['prompt']}\\n[ASSISTANT]\\n{row['answer']} [EOS]"
     train_texts = [render(r) for r in train_rows]
     validation_texts = [render(r) for r in validation_rows]
 
@@ -327,7 +328,7 @@ def main():
     )
     api.upload_folder(
         repo_id=MODEL_REPO, repo_type="model", folder_path=str(OUT),
-        ignore_patterns=["checkpoints/**"],
+        ignore_patterns=["checkpoints/**", "corpus/**"],
         commit_message="Upload JagX Seed Model trained from random initialization",
     )
     print(json.dumps({
