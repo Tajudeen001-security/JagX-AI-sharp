@@ -132,6 +132,14 @@ async def capabilities() -> dict[str, Any]:
         "version": "0.2.0",
         "configured_providers": gateway.available(),
         "default_provider": settings.default_provider,
+        "model_routes": {
+            "cloudflare_text": (
+                settings.cloudflare_ai_model if "cloudflare" in gateway.available() else None
+            ),
+            "cloudflare_vision": (
+                settings.cloudflare_vision_model if "cloudflare" in gateway.available() else None
+            ),
+        },
         "task_modes": [
             "chat", "research", "engineering", "coding", "agent",
             "education", "data_science", "product_design"
