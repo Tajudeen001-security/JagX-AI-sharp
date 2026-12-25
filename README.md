@@ -86,7 +86,7 @@ The runner records outputs, source URLs, model IDs, and latency. Reviewers score
 
 The production API uses two pinned Cloudflare Workers AI routes. General text, coding, mathematics, education, and planning use `@cf/openai/gpt-oss-120b` through the Responses API. Image-bearing requests use `@cf/qwen/qwen3.8-27b`, which was verified with a live image-understanding check. Configure `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (Workers AI Read permission only), `CLOUDFLARE_AI_MODEL`, and `CLOUDFLARE_VISION_MODEL` in the server environment. Keep the token server-side and never commit it or expose it to browser/mobile clients.
 
-The routing choice is modality-aware: Qwen handles image payloads; GPT-OSS handles text-only requests. The API reports the selected provider/model and the reasoning effort actually applied. Direct Workers AI inference does not execute the optional legacy Worker's tools; agent mode remains planning-only until an explicit tool bridge is enabled. Live research still requires a configured retrieval key.
+The routing choice is modality-aware: Qwen handles image payloads; GPT-OSS handles text-only requests. The API reports the selected provider/model and the reasoning effort actually applied. Agent mode uses a small server-side allowlist: calculator, project-plan scaffold, and capability lookup. These tools do not access files, shells, the web, deployments, accounts, or devices. Project plans are proposals only; no files are created or changes applied. Live research still requires a configured retrieval key.
 
 ## Self-hosted open-weight model
 
