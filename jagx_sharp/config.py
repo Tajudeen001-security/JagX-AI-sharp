@@ -1,6 +1,7 @@
 """Environment-backed application configuration."""
 
 from functools import lru_cache
+import re
 
 from pydantic import Field, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -16,7 +17,7 @@ class Settings(BaseSettings):
         default=["http://localhost:5173", "http://127.0.0.1:5173"],
         validation_alias="JAGX_CORS_ORIGINS",
     )
-    max_upload_mb: int = Field(default=8, validation_alias="JAGX_MAX_UPLOAD_MB")
+    max_upload_mb: int = Field(default=5, validation_alias="JAGX_MAX_UPLOAD_MB")
     request_timeout_seconds: int = Field(default=250, validation_alias="JAGX_REQUEST_TIMEOUT_SECONDS")
     default_provider: str = Field(default="auto", validation_alias="JAGX_DEFAULT_PROVIDER")
     allow_provider_fallback: bool = Field(default=False, validation_alias="JAGX_ALLOW_PROVIDER_FALLBACK")
@@ -68,9 +69,23 @@ class Settings(BaseSettings):
     @field_validator("max_upload_mb")
     @classmethod
     def validate_upload_limit(cls, value: int) -> int:
-        if not 1 <= value <= 25:
-            raise ValueError("max_upload_mb must be between 1 and 25")
+        if not 1 <= value <= 5:
+            raise ValueError("max_upload_mb must be between 1 and 5 for the active vision provider")
         return value
+
+    @field_validator("request_timeout_seconds")
+    @classmethod
+    def validate_request_timeout(cls, value: int) -> int:
+        if not 5 <= value <= 250:
+            raise ValueError("request_timeout_seconds must be between 5 and 250")
+        return value
+
+    @field_validator("cloudflare_ai_model")
+    @classmethod
+    def validate_cloudflare_model(cls, value: str) -> str:
+        if not re.fullmatch(r"@cf/[a-z0-9-]+/[a-z0-9_.-]+", value.strip()):
+            raise ValueError("cloudflare_ai_model must be a valid pinned @cf model identifier")
+        return value.strip()
 
 
 @lru_cache
