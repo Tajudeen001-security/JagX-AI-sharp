@@ -108,7 +108,13 @@ class ModelGateway:
             available.append("xai")
         if self.settings.qwen_local_enabled and self.settings.qwen_local_base_url:
             available.append("qwen_local")
-        if self.settings.cloudflare_ai_base_url and self.settings.cloudflare_ai_api_key:
+        direct_cloudflare = bool(
+            self.settings.cloudflare_account_id and self.settings.cloudflare_api_token
+        )
+        worker_cloudflare = bool(
+            self.settings.cloudflare_ai_base_url and self.settings.cloudflare_ai_api_key
+        )
+        if direct_cloudflare or worker_cloudflare:
             available.append("cloudflare")
         return available
 
@@ -267,6 +273,100 @@ class ModelGateway:
         return output, str(data.get("model") or model or self.settings.qwen_local_model)
 
 
+    async def _cloudflare_rest(
+        self,
+        messages: list[ChatMessage],
+        model: str | None,
+        reasoning_effort: str,
+        max_output_tokens: int,
+    ) -> tuple[str, str, dict[str, Any]]:
+        """Call Workers AI directly through Cloudflare's account-scoped REST API."""
+        account_id = self.settings.cloudflare_account_id.strip()
+        api_token = self.settings.cloudflare_api_token
+        if not account_id or not api_token:
+            raise ProviderUnavailable("Cloudflare account ID and API token are required")
+
+        configured_model = self.settings.cloudflare_ai_model
+        selected_model = model or configured_model
+        if selected_model != configured_model:
+            raise ProviderUnavailable(
+                f"Cloudflare model is pinned to {configured_model}; custom model overrides are unsupported"
+            )
+
+        max_image_data_url_chars = int(5 * 1024 * 1024 * 1.4 + 128)
+        for message in messages:
+            if not isinstance(message.content, list):
+                continue
+            for part in message.content:
+                if part.get("type") != "image_url":
+                    continue
+                image = part.get("image_url", {})
+                image_url = image.get("url") if isinstance(image, dict) else None
+                if isinstance(image_url, str) and image_url.startswith("data:image/"):
+                    if len(image_url) > max_image_data_url_chars:
+                        raise ProviderUnavailable(
+                            "Cloudflare image input is limited to 5 MB; use a smaller image"
+                        )
+
+        conversation = [
+            {"role": item.role, "content": _as_chat_completions_content(item.content)}
+            for item in messages
+        ]
+        payload = {
+            "messages": conversation,
+            "max_tokens": min(max_output_tokens, 8192),
+            "temperature": 0.7,
+            "reasoning_effort": "xhigh" if reasoning_effort in {"high", "xhigh"} else reasoning_effort,
+            "store": False,
+            "stream": False,
+        }
+        url = (
+            "https://api.cloudflare.com/client/v4/accounts/"
+            f"{account_id}/ai/run/{selected_model}"
+        )
+        async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
+            response = await client.post(
+                url,
+                headers={
+                    "Authorization": f"Bearer {api_token}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+            )
+        if response.is_error:
+            raise ProviderUnavailable(
+                f"Cloudflare Workers AI returned HTTP {response.status_code}: {response.text[:500]}"
+            )
+
+        envelope = response.json()
+        data = envelope.get("result", envelope) if isinstance(envelope, dict) else {}
+        choices = data.get("choices", []) if isinstance(data, dict) else []
+        output = ""
+        finish_reason = None
+        if choices and isinstance(choices[0], dict):
+            choice = choices[0]
+            message = choice.get("message", {})
+            if isinstance(message, dict) and isinstance(message.get("content"), str):
+                output = message["content"].strip()
+            finish_reason = choice.get("finish_reason")
+        if not output:
+            errors = envelope.get("errors", []) if isinstance(envelope, dict) else []
+            detail = "; ".join(
+                str(item.get("message", "")) for item in errors if isinstance(item, dict)
+            )
+            raise ProviderUnavailable(
+                "Cloudflare Workers AI returned no visible assistant text"
+                + (f": {detail[:400]}" if detail else "")
+            )
+
+        metadata = {
+            "usage": data.get("usage") if isinstance(data, dict) else None,
+            "finish_reason": finish_reason,
+            "request_id": data.get("id") if isinstance(data, dict) else None,
+            "transport": "cloudflare_workers_ai_rest",
+        }
+        return output, str(data.get("model") or selected_model), metadata
+
     async def _cloudflare(
         self,
         messages: list[ChatMessage],
@@ -275,10 +375,19 @@ class ModelGateway:
         max_output_tokens: int,
         agent_mode: bool = False,
     ) -> tuple[str, str, dict[str, Any]]:
-        """Call the JagX AI Sharp Cloudflare Worker using a server-side bearer secret."""
+        """Prefer direct Workers AI REST; retain the optional protected Worker bridge."""
+        if self.settings.cloudflare_account_id and self.settings.cloudflare_api_token:
+            if agent_mode:
+                raise ProviderUnavailable(
+                    "Agent tool execution requires the optional JagX Worker bridge. "
+                    "Direct Workers AI inference is available for chat and specialist modes."
+                )
+            return await self._cloudflare_rest(
+                messages, model, reasoning_effort, max_output_tokens
+            )
         if not self.settings.cloudflare_ai_api_key:
-            raise ProviderUnavailable("Cloudflare JagX API key is not configured")
-        cloudflare_model = "@cf/qwen/qwen3.8-27b"
+            raise ProviderUnavailable("Cloudflare Workers AI credentials are not configured")
+        cloudflare_model = self.settings.cloudflare_ai_model
         if model and model != cloudflare_model:
             raise ProviderUnavailable(
                 f"Cloudflare Worker is pinned to {cloudflare_model}; custom model overrides are unsupported"
@@ -361,13 +470,13 @@ class ModelGateway:
             "chat": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
         }
         if task_mode == "agent":
-            if preferred not in {"auto", "cloudflare"}:
+            worker_tools_enabled = bool(
+                self.settings.cloudflare_ai_base_url and self.settings.cloudflare_ai_api_key
+            )
+            if preferred not in {"auto", "cloudflare"} or not worker_tools_enabled:
                 raise ProviderUnavailable(
-                    "Agent tool execution is currently available through the Cloudflare JagX Worker only"
-                )
-            if "cloudflare" not in available:
-                raise ProviderUnavailable(
-                    "Agent mode requires a configured Cloudflare JagX Worker API key"
+                    "Bounded agent tools are not configured. Use coding or engineering mode "
+                    "for a detailed plan; direct Cloudflare inference does not execute tools."
                 )
             candidates = ["cloudflare"]
         elif preferred == "auto":
