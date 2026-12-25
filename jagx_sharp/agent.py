@@ -2,7 +2,7 @@
 
 from jagx_sharp.config import Settings
 from jagx_sharp.policy import CORE_SYSTEM_PROMPT
-from jagx_sharp.providers import ModelGateway, ProviderUnavailable
+from jagx_sharp.providers import ModelGateway, ProviderUnavailable, ProviderUnavailable
 from jagx_sharp.research import search_web
 from jagx_sharp.schemas import ChatMessage, ChatRequest
 
