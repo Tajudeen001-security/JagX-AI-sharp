@@ -64,7 +64,6 @@ from fastapi import HTTPException
 from PIL import Image, PngImagePlugin
 
 from jagx_sharp.main import _sanitize_image_bytes, _validate_message_images
-from jagx_sharp.schemas import ChatMessage
 
 
 def test_image_sanitizer_strips_png_metadata():
