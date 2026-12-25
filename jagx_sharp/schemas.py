@@ -27,7 +27,7 @@ class ChatRequest(BaseModel):
     messages: list[ChatMessage] = Field(min_length=1, max_length=60)
     provider: ProviderName | None = None
     model: str | None = Field(default=None, max_length=120)
-    reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
+    reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "high"
     max_output_tokens: int = Field(default=8192, ge=64, le=64000)
     quality_check: bool = Field(
         default=False,
@@ -61,5 +61,5 @@ class RoboticsPlanRequest(BaseModel):
     simulation_only: bool = True
     provider: ProviderName | None = None
     model: str | None = Field(default=None, max_length=120)
-    reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "medium"
+    reasoning_effort: Literal["low", "medium", "high", "xhigh"] = "high"
     max_output_tokens: int = Field(default=3000, ge=64, le=64000)
