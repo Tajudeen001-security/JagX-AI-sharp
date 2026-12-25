@@ -295,19 +295,17 @@ async def test_agent_mode_can_plan_without_claiming_direct_rest_tool_execution(m
 
 
 @pytest.mark.asyncio
-async def test_cloudflare_direct_rest_uses_account_token_and_parses_envelope(monkeypatch):
+async def test_cloudflare_direct_text_uses_gpt_oss_responses_api(monkeypatch):
     class DirectCloudflareResponse(FakeResponse):
         def json(self):
             return {
                 "success": True,
                 "result": {
-                    "model": "@cf/qwen/qwen3.8-27b",
-                    "id": "cf-test-request",
-                    "choices": [{
-                        "message": {"role": "assistant", "content": "Direct Workers AI answer"},
-                        "finish_reason": "stop",
-                    }],
-                    "usage": {"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20},
+                    "id": "resp-test-request",
+                    "model": "@cf/openai/gpt-oss-120b",
+                    "status": "completed",
+                    "output_text": "Direct GPT-OSS answer.",
+                    "usage": {"input_tokens": 12, "output_tokens": 8, "total_tokens": 20},
                 },
                 "errors": [],
             }
@@ -333,70 +331,79 @@ async def test_cloudflare_direct_rest_uses_account_token_and_parses_envelope(mon
         max_output_tokens=12000,
     )
 
-    assert output == "Direct Workers AI answer"
+    assert output == "Direct GPT-OSS answer."
     assert provider == "cloudflare"
-    assert model == "@cf/qwen/qwen3.8-27b"
+    assert model == "@cf/openai/gpt-oss-120b"
     assert metadata["transport"] == "cloudflare_workers_ai_rest"
+    assert metadata["api_family"] == "responses"
+    assert metadata["vision_route"] is False
+    assert metadata["reasoning_effort_requested"] == "high"
+    assert metadata["reasoning_effort_applied"] == "high"
     sent = DirectCloudflareClient.requests[0]
     assert sent["url"] == (
         "https://api.cloudflare.com/client/v4/accounts/test-account-id/"
-        "ai/run/@cf/qwen/qwen3.8-27b"
+        "ai/run/@cf/openai/gpt-oss-120b"
     )
     assert sent["headers"]["Authorization"] == "Bearer test-workers-ai-token"
-    assert sent["json"]["messages"][0] == {
+    assert sent["json"]["input"][0] == {
         "role": "system", "content": "You are JagX AI Sharp."
     }
-    assert sent["json"]["reasoning_effort"] == "medium"
-    assert sent["json"]["chat_template_kwargs"] == {
-        "enable_thinking": True,
-        "clear_thinking": True,
-    }
-    assert metadata["reasoning_effort_requested"] == "high"
-    assert metadata["reasoning_effort_applied"] == "medium"
-    assert sent["json"]["max_tokens"] == 8192
+    assert sent["json"]["reasoning"] == {"effort": "high"}
+    assert sent["json"]["max_output_tokens"] == 8192
+    assert sent["json"]["store"] is False
 
 
 @pytest.mark.asyncio
-async def test_cloudflare_maps_xhigh_to_the_highest_reliable_answer_effort(monkeypatch):
-    class DirectCloudflareResponse(FakeResponse):
+async def test_cloudflare_image_requests_use_qwen_vision_route(monkeypatch):
+    class VisionResponse(FakeResponse):
         def json(self):
             return {
                 "success": True,
                 "result": {
                     "model": "@cf/qwen/qwen3.8-27b",
                     "choices": [{
-                        "message": {"role": "assistant", "content": "Visible, complete answer."},
+                        "message": {"role": "assistant", "content": "The image is red."},
                         "finish_reason": "stop",
                     }],
+                    "usage": {"prompt_tokens": 50, "completion_tokens": 12, "total_tokens": 62},
                 },
                 "errors": [],
             }
 
-    class DirectCloudflareClient(FakeAsyncClient):
+    class VisionClient(FakeAsyncClient):
         async def post(self, url, headers=None, json=None):
             self.__class__.requests.append({"url": url, "headers": headers, "json": json})
-            return DirectCloudflareResponse()
+            return VisionResponse()
 
-    DirectCloudflareClient.requests = []
-    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", DirectCloudflareClient)
+    VisionClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", VisionClient)
     settings = Settings(_env_file=None)
     settings.cloudflare_account_id = "test-account-id"
     settings.cloudflare_api_token = "test-workers-ai-token"
+    image_url = "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/f2sAAAAASUVORK5CYII="
 
     output, provider, model, metadata = await ModelGateway(settings).complete(
-        messages=[ChatMessage(role="user", content="Answer this completely.")],
+        messages=[ChatMessage(
+            role="user",
+            content=[
+                {"type": "text", "text": "What is the dominant color?"},
+                {"type": "image_url", "image_url": {"url": image_url}},
+            ],
+        )],
         provider="cloudflare",
-        reasoning_effort="xhigh",
-        max_output_tokens=2048,
+        reasoning_effort="high",
+        max_output_tokens=1024,
     )
 
-    assert output == "Visible, complete answer."
+    assert output == "The image is red."
     assert provider == "cloudflare"
     assert model == "@cf/qwen/qwen3.8-27b"
-    assert metadata["reasoning_effort_requested"] == "xhigh"
+    assert metadata["api_family"] == "chat_completions"
+    assert metadata["vision_route"] is True
     assert metadata["reasoning_effort_applied"] == "medium"
-    assert DirectCloudflareClient.requests[0]["json"]["reasoning_effort"] == "medium"
-
+    sent = VisionClient.requests[0]
+    assert sent["url"].endswith("/ai/run/@cf/qwen/qwen3.8-27b")
+    assert sent["json"]["messages"][0]["content"][1]["type"] == "image_url"
 
 
 @pytest.mark.asyncio
