@@ -12,6 +12,8 @@ def test_jagx_environment_aliases_are_loaded(monkeypatch):
     monkeypatch.setenv("JAGX_ALLOW_PROVIDER_FALLBACK", "false")
     monkeypatch.setenv("JAGX_CLOUDFLARE_AI_BASE_URL", "https://worker.example.test")
     monkeypatch.setenv("JAGX_CLOUDFLARE_AI_API_KEY", "worker-secret")
+    monkeypatch.setenv("CLOUDFLARE_AI_MODEL", "@cf/openai/gpt-oss-120b")
+    monkeypatch.setenv("CLOUDFLARE_VISION_MODEL", "@cf/qwen/qwen3.8-27b")
     monkeypatch.setenv("JAGX_QWEN_LOCAL_ENABLED", "true")
 
     settings = Settings(_env_file=None)
@@ -23,6 +25,8 @@ def test_jagx_environment_aliases_are_loaded(monkeypatch):
     assert settings.allow_provider_fallback is False
     assert settings.cloudflare_ai_base_url == "https://worker.example.test"
     assert settings.cloudflare_ai_api_key == "worker-secret"
+    assert settings.cloudflare_ai_model == "@cf/openai/gpt-oss-120b"
+    assert settings.cloudflare_vision_model == "@cf/qwen/qwen3.8-27b"
     assert settings.qwen_local_enabled is True
 
 
@@ -31,3 +35,11 @@ def test_auto_provider_is_the_default(monkeypatch):
     monkeypatch.delenv("JAGX_DEFAULT_PROVIDER", raising=False)
     settings = Settings(_env_file=None)
     assert settings.default_provider == "auto"
+
+
+def test_cloudflare_model_defaults_are_split_by_modality(monkeypatch):
+    monkeypatch.delenv("CLOUDFLARE_AI_MODEL", raising=False)
+    monkeypatch.delenv("CLOUDFLARE_VISION_MODEL", raising=False)
+    settings = Settings(_env_file=None)
+    assert settings.cloudflare_ai_model == "@cf/openai/gpt-oss-120b"
+    assert settings.cloudflare_vision_model == "@cf/qwen/qwen3.8-27b"
