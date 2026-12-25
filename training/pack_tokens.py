@@ -5,6 +5,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from array import array
 from pathlib import Path
 from typing import Any
@@ -19,20 +20,22 @@ def pack_corpus(input_path: Path, tokenizer_dir: Path, output_dir: Path) -> dict
     tokenizer = AutoTokenizer.from_pretrained(tokenizer_dir, local_files_only=True)
     if tokenizer.bos_token_id is None or tokenizer.eos_token_id is None:
         raise ValueError("Tokenizer must define BOS and EOS.")
-    if array("I").itemsize != 4:
-        raise RuntimeError("Expected a four-byte unsigned integer type.")
+    if array("H").itemsize != 2:
+        raise RuntimeError("Expected a two-byte unsigned integer type.")
+    if sys.byteorder != "little":
+        raise RuntimeError("Token packing requires a little-endian host.")
 
     output_dir.mkdir(parents=True, exist_ok=True)
     temporary = {split: output_dir / f"{split}.bin.tmp" for split in SPLITS}
     final = {split: output_dir / f"{split}.bin" for split in SPLITS}
-    buffers = {split: array("I") for split in SPLITS}
+    buffers = {split: array("H") for split in SPLITS}
     counts = {split: {"documents": 0, "tokens": 0} for split in SPLITS}
     handles = {split: temporary[split].open("wb") for split in SPLITS}
 
     def flush(split: str) -> None:
         if buffers[split]:
             buffers[split].tofile(handles[split])
-            buffers[split] = array("I")
+            buffers[split] = array("H")
 
     try:
         with input_path.open("r", encoding="utf-8") as stream:
@@ -47,8 +50,8 @@ def pack_corpus(input_path: Path, tokenizer_dir: Path, output_dir: Path) -> dict
                 ids = [tokenizer.bos_token_id]
                 ids.extend(tokenizer.encode(text, add_special_tokens=False))
                 ids.append(tokenizer.eos_token_id)
-                if max(ids) >= len(tokenizer):
-                    raise ValueError(f"line {number}: token ID exceeds tokenizer vocabulary")
+                if max(ids) >= len(tokenizer) or max(ids) > 65535:
+                    raise ValueError(f"line {number}: token ID exceeds uint16/tokenizer range")
                 buffers[split].extend(ids)
                 counts[split]["documents"] += 1
                 counts[split]["tokens"] += len(ids)
@@ -77,7 +80,7 @@ def pack_corpus(input_path: Path, tokenizer_dir: Path, output_dir: Path) -> dict
     report = {
         "tokenizer_sha256": tokenizer_hash,
         "vocabulary_size": len(tokenizer),
-        "dtype": "uint32",
+        "dtype": "uint16_le",
         "files": {
             split: {
                 "path": final[split].name,
