@@ -70,4 +70,8 @@ async def search_web(query: str, settings: Settings) -> list[dict[str, str]]:
         if len(sources) == 6:
             break
 
+    if not sources:
+        raise ResearchUnavailable(
+            "No matching live research sources were found. Refine the query and try again."
+        )
     return sources
