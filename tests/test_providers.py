@@ -290,7 +290,84 @@ async def test_agent_mode_can_plan_without_claiming_direct_rest_tool_execution(m
     assert model == "@cf/openai/gpt-oss-120b"
     assert metadata["transport"] == "cloudflare_workers_ai_rest"
     assert metadata["api_family"] == "responses"
-    assert metadata.get("tool_calls") is None
+    assert metadata["tool_calls"] == 0
+    assert metadata["tools_used"] == []
+    assert metadata["agent_tool_execution"] is True
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_agent_executes_only_allowlisted_calculator_tool(monkeypatch):
+    class ToolCallResponse(FakeResponse):
+        def json(self):
+            return {
+                "success": True,
+                "result": {
+                    "model": "@cf/openai/gpt-oss-120b",
+                    "status": "completed",
+                    "output": [{
+                        "id": "fc_test",
+                        "type": "function_call",
+                        "call_id": "call_test",
+                        "name": "calculator",
+                        "arguments": '{"expression":"381 * 427"}',
+                        "status": "completed",
+                    }],
+                    "usage": {"input_tokens": 100, "output_tokens": 20, "total_tokens": 120},
+                },
+                "errors": [],
+            }
+
+    class FinalAgentResponse(FakeResponse):
+        def json(self):
+            return {
+                "success": True,
+                "result": {
+                    "model": "@cf/openai/gpt-oss-120b",
+                    "status": "completed",
+                    "output_text": "381 × 427 = 162,687. I used the calculator tool.",
+                    "usage": {"input_tokens": 160, "output_tokens": 35, "total_tokens": 195},
+                },
+                "errors": [],
+            }
+
+    class ToolAgentClient(FakeAsyncClient):
+        requests: ClassVar[list[dict[str, Any]]] = []
+        responses = [ToolCallResponse(), FinalAgentResponse()]
+
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return self.__class__.responses[len(self.__class__.requests) - 1]
+
+    ToolAgentClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", ToolAgentClient)
+    settings = Settings(_env_file=None)
+    settings.cloudflare_account_id = "test-account-id"
+    settings.cloudflare_api_token = "test-workers-ai-token"
+
+    output, provider, model, metadata = await ModelGateway(settings).complete(
+        messages=[
+            ChatMessage(role="user", content="Use a calculator to calculate 381 multiplied by 427.")
+        ],
+        provider="auto",
+        task_mode="agent",
+        reasoning_effort="high",
+        max_output_tokens=2048,
+    )
+
+    assert "162,687" in output
+    assert provider == "cloudflare"
+    assert model == "@cf/openai/gpt-oss-120b"
+    assert metadata["tool_calls"] == 1
+    assert metadata["tools_used"] == ["calculator"]
+    assert metadata["agent_tool_execution"] is True
+    assert ToolAgentClient.requests[0]["json"]["tool_choice"] == "auto"
+    assert any(
+        item.get("type") == "function_call_output"
+        and item.get("call_id") == "call_test"
+        and '"result":"162687"' in item.get("output", "")
+        for item in ToolAgentClient.requests[1]["json"]["input"]
+    )
+    assert ToolAgentClient.requests[0]["json"]["tools"][0]["name"] == "calculator"
 
 
 @pytest.mark.asyncio
