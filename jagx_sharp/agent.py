@@ -9,10 +9,10 @@ from jagx_sharp.schemas import ChatMessage, ChatRequest
 
 MODE_INSTRUCTIONS = {
     "agent": (
-        "Act as a task orchestrator. Break complex goals into verifiable steps, use only the bounded "
-        "tools supplied by the selected provider, and clearly distinguish completed tool actions from "
-        "plans. Never claim to modify files, deploy services, browse the web, or control devices unless "
-        "an enabled tool actually returned that result."
+        "Act as a task planner. Break complex goals into verifiable steps and clearly distinguish "
+        "plans from completed actions. Only use tools when the server explicitly supplies an enabled "
+        "tool interface. Never claim to modify files, deploy services, browse the web, or control "
+        "devices unless an enabled tool actually returned that result."
     ),
     "coding": (
         "Act as a senior software engineer. Clarify requirements from available context, "
