@@ -112,8 +112,24 @@ These are domain workspaces, not hard-coded assumptions that every repository or
 
 ## 8. Robotics, vehicles, and physical systems
 
-Support design, simulation, perception research, diagnostics, route/path proposals, ROS 2 workflows, digital twins, and civilian applications such as accessibility, agriculture, logistics, and inspection. Physical actuation must remain separately permissioned and disabled by default. Require simulation, hazard analysis, an independent safety controller, emergency-stop mechanisms, hardware-in-the-loop tests, qualified human oversight, and applicable regulatory approval. The language model must never be the sole safety controller. No weapon control or autonomous targeting.
+The robotics programme is a first-class part of JagX. Support design, simulation, perception research, diagnostics, route/path proposals, ROS 2 workflows, digital twins, and civilian applications such as accessibility, agriculture, logistics, inspection and education.
 
+The embodied system should be layered:
+- A JagX 10B high-level reasoning model for natural-language instructions, task understanding, planning, and progress monitoring.
+- JagX-owned perception/spatial models for camera and sensor understanding.
+- JagX-owned vision-language-action (VLA) specialists for bounded robot action proposals.
+- Embodiment adapters for each robot's actual sensors, actuators, morphology and supported skills.
+- A deterministic, independently validated real-time controller and safety system that enforces physical constraints.
+
+Target embodiments include humanoids, single/dual-arm manipulators, wheeled and quadruped robots, accessibility assistants, warehouse and agricultural robots, civilian inspection drones, educational prototypes, and connected industrial/lab devices.
+
+Target abilities include multimodal sensor fusion (RGB/depth cameras, LiDAR, radar, thermal, IMU, GPS, tactile, force/torque, encoders and audio); 3D scene understanding; object detection/tracking; mapping, SLAM and localization; obstacle-aware navigation; balance and locomotion on supported bodies; grasping, placement, bimanual coordination and tool use; long-horizon task planning; failure detection and bounded recovery; learning skills from authorized demonstrations; and multi-robot task allocation.
+
+Robots should support natural voice/visual interaction, user redirection, operator consoles, approved teleoperation and human takeover. On-device JagX models should support low-latency/offline use where validated, with safe degradation when disconnected. Simulation, digital twins and hardware-in-the-loop testing are required before real-world trials.
+
+Physical actuation must remain separately permissioned and disabled by default. The language model must never send raw motor commands or act as the sole safety controller. Require hardware identity, explicit pairing, independent emergency stops, watchdogs, geofencing, speed/force/torque/workspace limits, collision prevention, human override, hazard analysis, supervised trials and applicable regulatory approval. The system must stop or enter a safe state when sensors are stale, uncertain, conflicting or unavailable. No weapon control, autonomous targeting or lethal decision-making.
+
+See [ADVANCED-CAPABILITIES-AND-EMBODIED-AI.md](ADVANCED-CAPABILITIES-AND-EMBODIED-AI.md) for the full robot, agent, voice, computer-use, vehicle, smart-device and evaluation specifications.
 ## 9. Evaluation and release gates
 
 Create a versioned benchmark suite with held-out tasks for every capability above. Record model/data versions, prompts, tool availability, latency, cost, failures, and reviewer methodology. Require:
