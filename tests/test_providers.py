@@ -248,6 +248,63 @@ async def test_cloudflare_jagx_worker_provider_uses_server_bearer_key(monkeypatc
 
 
 @pytest.mark.asyncio
+async def test_cloudflare_direct_rest_uses_account_token_and_parses_envelope(monkeypatch):
+    class DirectCloudflareResponse(FakeResponse):
+        def json(self):
+            return {
+                "success": True,
+                "result": {
+                    "model": "@cf/qwen/qwen3.8-27b",
+                    "id": "cf-test-request",
+                    "choices": [{
+                        "message": {"role": "assistant", "content": "Direct Workers AI answer"},
+                        "finish_reason": "stop",
+                    }],
+                    "usage": {"prompt_tokens": 12, "completion_tokens": 8, "total_tokens": 20},
+                },
+                "errors": [],
+            }
+
+    class DirectCloudflareClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return DirectCloudflareResponse()
+
+    DirectCloudflareClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", DirectCloudflareClient)
+    settings = Settings(_env_file=None)
+    settings.cloudflare_account_id = "test-account-id"
+    settings.cloudflare_api_token = "test-workers-ai-token"
+
+    output, provider, model, metadata = await ModelGateway(settings).complete(
+        messages=[
+            ChatMessage(role="system", content="You are JagX AI Sharp."),
+            ChatMessage(role="user", content="Explain secure API design."),
+        ],
+        provider="cloudflare",
+        reasoning_effort="high",
+        max_output_tokens=12000,
+    )
+
+    assert output == "Direct Workers AI answer"
+    assert provider == "cloudflare"
+    assert model == "@cf/qwen/qwen3.8-27b"
+    assert metadata["transport"] == "cloudflare_workers_ai_rest"
+    sent = DirectCloudflareClient.requests[0]
+    assert sent["url"] == (
+        "https://api.cloudflare.com/client/v4/accounts/test-account-id/"
+        "ai/run/@cf/qwen/qwen3.8-27b"
+    )
+    assert sent["headers"]["Authorization"] == "Bearer test-workers-ai-token"
+    assert sent["json"]["messages"][0] == {
+        "role": "system", "content": "You are JagX AI Sharp."
+    }
+    assert sent["json"]["reasoning_effort"] == "xhigh"
+    assert sent["json"]["max_tokens"] == 8192
+
+
+
+@pytest.mark.asyncio
 async def test_auto_router_selects_specialist_provider_for_coding(monkeypatch):
     settings = Settings(_env_file=None)
     settings.default_provider = "auto"
