@@ -23,8 +23,8 @@ def test_capabilities_do_not_claim_unimplemented_media_or_hardware():
     assert "product_design" in response.json()["task_modes"]
     assert "coding" in response.json()["task_modes"]
     assert "agent" in response.json()["task_modes"]
-    assert features["bounded_agent_tools"] == ("cloudflare" in response.json()["configured_providers"])
-    assert features["agent_tool_provider"] == "cloudflare"
+    assert features["bounded_agent_tools"] is False
+    assert features["agent_tool_provider"] is None
 
 
 def test_remote_image_urls_are_rejected():
