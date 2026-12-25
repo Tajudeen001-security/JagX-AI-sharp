@@ -21,9 +21,19 @@ dependencies = [
 
 [project.optional-dependencies]
 dev = ["pytest>=8.3.0", "pytest-asyncio>=0.24.0", "ruff>=0.6.0", "httpx>=0.27.0"]
+training = [
+  "torch>=2.6.0",
+  "transformers>=4.50.0",
+  "accelerate>=1.2.0",
+  "tokenizers>=0.21.0",
+  "numpy>=2.0.0",
+  "safetensors>=0.5.0",
+  "huggingface-hub>=0.28.0",
+  "datasets>=3.2.0"
+]
 
 [tool.setuptools.packages.find]
-include = ["jagx_sharp*"]
+include = ["jagx_sharp*", "training*"]
 
 [tool.pytest.ini_options]
 pythonpath = ["."]
