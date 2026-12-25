@@ -122,6 +122,7 @@ See:
 - Zero-budget compute access plan: docs/ZERO-BUDGET-COMPUTE-ACCESS.md
 - Research compute concept note: docs/RESEARCH-COMPUTE-CONCEPT-NOTE.md
 - Free Kaggle GPU notebook: training/kaggle/JagX-Seed-Free-GPU.ipynb
+- Connect Kaggle to ChatGPT: docs/KAGGLE-CHATGPT-CONNECTION.md
 - Architecture: docs/ARCHITECTURE.md
 - Safety boundaries: docs/SAFETY-BOUNDARIES.md
 - Frontier capability review (24 December 2026): docs/FRONTIER-REVIEW-2026-12-24.md
