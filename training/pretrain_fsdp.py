@@ -99,6 +99,7 @@ def main() -> int:
     parser.add_argument("--max-eval-samples", type=int, default=512)
     parser.add_argument("--learning-rate", type=float, default=2e-4)
     parser.add_argument("--resume-from-checkpoint", default=None)
+    parser.add_argument("--resume-latest", action="store_true")
     parser.add_argument("--minimum-gpus", type=int, default=4)
     parser.add_argument("--allow-repeat-data", action="store_true")
     parser.add_argument("--hub-model-repo", default=os.environ.get("JAGX_MODEL_REPO"))
@@ -246,7 +247,21 @@ def main() -> int:
         train_dataset=train_dataset,
         eval_dataset=eval_dataset,
     )
-    train_result = trainer.train(resume_from_checkpoint=args.resume_from_checkpoint)
+    resume_checkpoint = args.resume_from_checkpoint
+    if args.resume_latest:
+        if resume_checkpoint:
+            raise ValueError("Use either --resume-from-checkpoint or --resume-latest, not both.")
+        checkpoints = []
+        for candidate in args.output_dir.glob("checkpoint-*"):
+            if candidate.is_dir():
+                suffix = candidate.name.removeprefix("checkpoint-")
+                if suffix.isdigit():
+                    checkpoints.append((int(suffix), candidate))
+        if not checkpoints:
+            raise RuntimeError(f"--resume-latest requested but no checkpoint-* directories exist in {args.output_dir}.")
+        resume_checkpoint = str(max(checkpoints, key=lambda item: item[0])[1])
+
+    train_result = trainer.train(resume_from_checkpoint=resume_checkpoint)
     validation_metrics = trainer.evaluate()
     test_metrics = trainer.evaluate(eval_dataset=test_dataset, metric_key_prefix="test")
 
