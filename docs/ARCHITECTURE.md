@@ -79,3 +79,24 @@ Each specialist needs versioned input/output schemas, bounded permissions, trace
 ## Model limitations
 
 The current provider adapters expose text and image input and pass a selectable reasoning-effort value to GPT and Grok. Specialist requests may opt into a second-pass verification by the same provider/model; this can catch omissions but must not be described as independent review. GPT and Grok use their Responses API; Anthropic uses Messages API. The platform does not yet expose native audio/video, persistent reasoning sessions, provider-specific function calling, or long-running multi-agent loops. Those require dedicated adapters and evaluation. See the roadmap.
+
+
+## Advanced agents and connected workspaces
+
+The target architecture includes persistent agent workspaces with scoped memory, browser sessions, files, reusable skills, connector/MCP adapters, subagent orchestration, long-running jobs, budgets, checkpoints and cancellation. A lead orchestrator plans work, delegates bounded tasks, reviews results and produces an auditable outcome. Every tool has a typed schema, minimum scope, allowlist and action-level authorization. Computer-use sessions run in isolation and verify the resulting application state.
+
+Multimodal services are separate versioned components for vision, audio perception, speech generation, temporal video understanding, embeddings/retrieval and media generation. Routing depends on declared modality, quality, permissions, latency and cost. Live camera, microphone and screen access must be user-started and visible.
+
+## Embodied AI architecture
+
+The robot stack separates high-level reasoning from physical control:
+
+1. JagX 10B reasoning brain for task intent, planning, conversation and progress monitoring.
+2. JagX perception/spatial component for sensor fusion, scene understanding, localization and uncertainty.
+3. JagX vision-language-action specialist for bounded skill/action proposals.
+4. Hardware-specific embodiment adapter exposing only supported skills and typed commands.
+5. Independent deterministic real-time controller and safety system enforcing physical constraints.
+
+Use ROS 2 and simulator connectors with digital twins, replayable sensor/action logs and hardware-in-the-loop testing. Robot observation messages include device identity, hardware capability manifest, sensor timestamps/calibration, health and confidence. Action proposals include task ID, allowed workspace, preconditions, expiry, limits, expected postconditions and abort conditions. The gateway rejects any command that exceeds the hardware manifest or safety envelope.
+
+Multi-robot coordination uses authenticated identities, task leases, shared map versions, right-of-way, collision constraints and communications-loss behavior. Edge variants should support local inference, secure model/skill updates, thermal/power monitoring and safe offline degradation. The model never directly generates raw actuator/PWM commands or replaces an independent safety controller.
