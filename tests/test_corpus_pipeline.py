@@ -1,5 +1,8 @@
 import json
+import sys
+from array import array
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
@@ -7,6 +10,7 @@ from training.count_parameters import count_parameters
 from training.estimate_compute import estimate
 from training.ingest_hf_text import quarantine_metadata, require_source, stable_document_id
 from training.preflight import check_training_artifacts
+from training.pack_tokens import pack_corpus
 from training.prepare_corpus import prepare_corpus, validate_record
 
 
@@ -278,3 +282,45 @@ def test_cpu_preflight_rejects_tokenizer_hash_mismatch(tmp_path: Path):
     manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
     with pytest.raises(ValueError, match="different tokenizer"):
         check_training_artifacts(*paths)
+
+
+
+def test_token_packer_writes_little_endian_uint16_streams(tmp_path: Path, monkeypatch):
+    class FakeTokenizer:
+        bos_token_id = 1
+        eos_token_id = 2
+
+        def __len__(self):
+            return 65536
+
+        def encode(self, text, add_special_tokens=False):
+            return [10, 20]
+
+    class FakeAutoTokenizer:
+        @staticmethod
+        def from_pretrained(path, local_files_only=True):
+            return FakeTokenizer()
+
+    monkeypatch.setitem(sys.modules, "transformers", SimpleNamespace(AutoTokenizer=FakeAutoTokenizer))
+    input_path = tmp_path / "accepted.jsonl"
+    rows = [
+        {"text": f"sample {split}", "metadata": {"split": split}}
+        for split in ("train", "validation", "test")
+    ]
+    input_path.write_text("".join(json.dumps(row) + "\n" for row in rows), encoding="utf-8")
+    tokenizer_dir = tmp_path / "tokenizer"
+    tokenizer_dir.mkdir()
+    (tokenizer_dir / "tokenizer.json").write_text("fake tokenizer", encoding="utf-8")
+
+    output_dir = tmp_path / "packed"
+    report = pack_corpus(input_path, tokenizer_dir, output_dir)
+    assert report["dtype"] == "uint16_le"
+    for split in ("train", "validation", "test"):
+        file_info = report["files"][split]
+        assert file_info["tokens"] == 4
+        assert file_info["bytes"] == 8
+        assert (output_dir / file_info["path"]).stat().st_size == 8
+        values = array("H")
+        with (output_dir / file_info["path"]).open("rb") as stream:
+            values.fromfile(stream, 4)
+        assert list(values) == [1, 10, 20, 2]
