@@ -315,11 +315,19 @@ class ModelGateway:
             {"role": item.role, "content": _as_chat_completions_content(item.content)}
             for item in messages
         ]
+        # Qwen's xhigh mode can exhaust the response budget in its private reasoning
+        # channel and return no user-visible content. Medium is the strongest reliably
+        # completing setting on the active Workers AI endpoint.
+        applied_reasoning_effort = "low" if reasoning_effort == "low" else "medium"
         payload = {
             "messages": conversation,
             "max_tokens": min(max_output_tokens, 8192),
             "temperature": 0.7,
-            "reasoning_effort": "xhigh" if reasoning_effort in {"high", "xhigh"} else reasoning_effort,
+            "reasoning_effort": applied_reasoning_effort,
+            "chat_template_kwargs": {
+                "enable_thinking": True,
+                "clear_thinking": True,
+            },
             "store": False,
             "stream": False,
         }
@@ -367,6 +375,8 @@ class ModelGateway:
             "finish_reason": finish_reason,
             "request_id": data.get("id") if isinstance(data, dict) else None,
             "transport": "cloudflare_workers_ai_rest",
+            "reasoning_effort_requested": reasoning_effort,
+            "reasoning_effort_applied": applied_reasoning_effort,
         }
         return output, str(data.get("model") or selected_model), metadata
 
