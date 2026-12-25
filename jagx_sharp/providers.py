@@ -396,21 +396,24 @@ class ModelGateway:
                     output = message["content"].strip()
                 finish_reason = choice.get("finish_reason")
 
-        if not output:
+        incomplete = finish_reason in {"incomplete", "failed", "length"}
+        if not output or incomplete:
             details = data.get("incomplete_details") or data.get("error")
             errors = envelope.get("errors", []) if isinstance(envelope, dict) else []
             provider_detail = "; ".join(
                 str(item.get("message", "")) for item in errors if isinstance(item, dict)
             )
             detail = str(details or provider_detail or finish_reason or "no visible answer")
+            reason = "an incomplete or truncated response" if incomplete else "no visible assistant text"
             raise ProviderUnavailable(
-                f"Cloudflare Workers AI returned no visible assistant text ({detail[:300]}). "
-                "Try a shorter prompt or a lower reasoning setting."
+                f"Cloudflare Workers AI returned {reason} ({detail[:300]}). "
+                "Try a shorter prompt or lower reasoning effort."
             )
 
         metadata = {
             "usage": data.get("usage"),
             "finish_reason": finish_reason,
+            "response_complete": True,
             "request_id": data.get("id"),
             "transport": "cloudflare_workers_ai_rest",
             "api_family": api_family,
