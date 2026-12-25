@@ -1,85 +1,89 @@
 # JagX training compute and budget
 
-Last reviewed: 2026-12-25
+Last reviewed: 2026-12-25. Hardware figures below were read from the connected Hugging Face Jobs hardware catalog during this review; availability and prices can change.
 
-This is a planning estimate, not a completed training result. Hugging Face Jobs has not started the initial pipeline smoke test because the connected account received HTTP 402 for the required compute billing/credit setup.
+## A. Current blockers
 
-## A. Initial pipeline smoke test (not the target model)
+- Hugging Face Jobs require a positive compute-credit balance. Jobs bill by the minute when Starting or Running; the build phase is not billed.
+- The connected account is Free/non-PRO, no active Jobs were returned, and earlier Job requests received HTTP 402.
+- The connected OAuth scope does not expose billing-write, and the current account balance could not be read through the available connection.
+- No paid job was started in this review; no compute spend was incurred.
+- Hugging Face Community GPU grants are for Spaces (public inference/demo apps), not a free multi-GPU training allocation for Jobs. They may help with a public JagX demo later, but they are not the 10B pretraining solution.
 
-Current script configuration:
+Official references:
+- [Hugging Face Jobs pricing and billing](https://huggingface.co/docs/hub/jobs-pricing)
+- [Hugging Face GPU Spaces and community grants](https://huggingface.co/docs/hub/spaces-gpus)
+- [AWS Cloud Credits for Research](https://aws.amazon.com/grants/)
 
-- Newly initialized GPT-2-style decoder; no pretrained checkpoint.
-- 6 transformer layers, hidden size 384, 6 attention heads.
-- Vocabulary target 2,048; sequence length 256.
-- Approximately 11.5 million parameters when the full vocabulary is reached.
-- 80 optimizer steps, per-device batch 4, gradient accumulation 4, evaluation every 40 steps.
-- One Hugging Face T4-small GPU.
-- Private model and corpus repositories.
+## B. Pipeline smoke-test cost
 
-This test only validates the training pipeline. It is not the JagX foundation model and is not expected to replace a capable assistant.
+The current `training/train_from_scratch.py` script is a deliberately small pipeline check:
+- 6 decoder layers, hidden size 384, 6 attention heads.
+- Vocabulary target 2,048 and sequence length 256.
+- Roughly 11.5 million parameters (depending on actual vocabulary).
+- 80 optimizer steps, per-device batch 4, gradient accumulation 4.
+- One T4-small, $0.40/hour (live Jobs catalog).
 
-### Time and cost ceiling
+A planned 20-minute timeout would cap the T4 GPU charge at about **$0.134** if the entire timeout were billable. This does not include optional storage or any additional services. The earlier 5–12 minute wall-time estimate was a planning guess, not a measured result.
 
-Planning estimate for a complete smoke-test job after it starts: approximately 5–12 minutes. Actual elapsed time depends on queue/startup, dependency setup, image pulls, and upload throughput. Hugging Face states that build time is not billed; Starting and Running are billed by the minute.
+A $5 top-up, if the user chooses to purchase it, is enough for this small pipeline test. It is not remotely enough for full 10B pretraining. Do not enable automatic recharge.
 
-The Job is configured with a hard 20-minute timeout. At the listed T4-small rate of $0.40/hour:
+## C. 10B architecture and token plan
 
-- 5 minutes: about $0.033.
-- 12 minutes: about $0.080.
-- 20-minute timeout: about $0.134 maximum GPU compute for that job.
+Machine-readable proposal: `training/configs/jagx-10b-proposal.json`.
 
-No exposed network port is requested, so the exposed-port surcharge does not apply. If the run fails or times out, inspect logs before retrying.
+The proposed Llama-style decoder has:
+- 44 layers, hidden size 4,096, MLP size 14,336.
+- 32 query heads and 8 key/value heads.
+- 65,536 vocabulary, 8,192 token context, untied embeddings/output head.
+- Calculated total: **10,133,803,008 parameters** (counted by the repository script).
 
-## B. Initial Hugging Face credit
+An illustrative starting target of 20 training tokens per parameter is **about 202.7 billion tokens** for this precise parameter count. This is a planning heuristic, not a universal rule. More or fewer tokens may be justified by data quality, model size and measured validation performance.
 
-The official Hugging Face credits-purchase API specifies a minimum purchase of $5. A $5 credit purchase is sufficient for the smoke test above, but it is **not** a meaningful deposit toward the 10B training run.
+Approximate dense-transformer pretraining FLOPs using 6ND:
 
-The connected account previously reported the Free (non-PRO) tier, and prior Job requests returned HTTP 402. The connected OAuth permissions do not include billing-write access. The user must personally add credits and confirm checkout. Do not assume a credit balance or initiate a purchase without explicit user action.
+`6 × 10.1338B parameters × 202.676B tokens ≈ 1.23 × 10²² FLOPs`.
 
-Do not buy credits for full-scale pretraining until the hardware strategy, measured throughput, data plan, and complete budget are approved.
+Reproduce estimates with `training/estimate_compute.py`.
 
-## C. Approximately 10B-parameter model: illustrative compute scenario
+## D. Live Hugging Face hardware options
 
-Planning assumptions:
+Selected current Jobs catalog observations:
+| Flavor | GPU memory | Hourly cluster price | Availability |
+|---|---:|---:|---|
+| 4 × A100 | 320 GB | $10.00 | available |
+| 8 × A100 | 640 GB | $20.00 | low |
+| 8 × RTX PRO 6000 | 768 GB | $22.00 | available |
+| 8 × H200 | 1,128 GB | $40.00 | available |
+| 4 × L4 | 96 GB | $3.80 | available |
 
-- 10 billion dense parameters.
-- 20 training tokens per parameter as an illustrative starting point: approximately 200 billion training tokens.
-- Dense-transformer training compute approximated by 6 × parameters × training tokens.
-- Total idealized compute: approximately 1.2 × 10^22 FLOPs.
-- One A100 GPU at an assumed published peak of 312 BF16 TFLOP/s.
-- Hugging Face reference rate: $2.50 per A100 GPU-hour; eight A100 GPUs are approximately $20/hour at that rate.
+Availability can change; “available” does not reserve hardware or guarantee a future queue position. These are not necessarily equivalent compute architectures. Do not apply A100 throughput assumptions to H200, RTX PRO or L40S without checking the actual device specification and benchmarking the training stack.
 
-Approximate compute-only estimates:
-
-| Hardware | Sustained peak assumption | Wall-clock estimate | GPU compute cost |
+For a simple A100 illustration using 312 BF16 TFLOP/s peak per GPU and the 6ND estimate:
+| Cluster | Sustained peak assumption | Idealized wall time | Compute-only cost |
 |---|---:|---:|---:|
-| 1 × A100 | 50% | 2.44 years | $53,400 |
-| 1 × A100 | 35% | 3.48 years | $76,300 |
-| 8 × A100 | 50% | 111 days | $53,400 |
-| 8 × A100 | 35% | 159 days | $76,300 |
+| 8 × A100 at $20/hour | 50% | about 111 days | about $53,000 |
+| 8 × A100 at $20/hour | 35% | about 159 days | about $76,000 |
+| 4 × A100 at $10/hour | 50% | about 222 days | about $53,000 |
+| 4 × A100 at $10/hour | 35% | about 318 days | about $76,000 |
 
-These are simplified mathematical estimates, **not a vendor quote, guarantee, or spending recommendation**. They assume sustained utilisation and near-linear multi-GPU scaling. Real-world distributed-training overhead, hardware availability, network performance, data preparation, failed runs, checkpoint storage, evaluation, post-training, inference hosting, and additional tokens can increase both time and cost substantially. Different recipes may use more or fewer than 20 tokens per parameter. Do a measured hardware benchmark and secure the dataset and infrastructure budget before committing.
+These are simplified compute-only scenarios assuming sustained peak efficiency and near-linear scaling. They exclude tokenization, storage, networking overhead, data processing, evaluation, post-training, engineering, failed runs, retries, inference hosting and safety validation. Real costs may be materially higher. Use a measured throughput benchmark before committing to a vendor or budget.
 
-An 8-GPU configuration has a shorter wall-clock time but similar idealized GPU spend when the total accelerator-hours are unchanged. It also requires an appropriate distributed-training setup and enough interconnect bandwidth.
+## E. Funding and compute access strategy
 
-## D. What is excluded from the estimate
+1. **Do not try to train 10B on a T4 or a phone/CPU cluster.** Use small jobs only for pipeline tests.
+2. Prepare a reproducible public research artifact: dataset audit tool, model configuration, benchmark methodology, safety plan, small-scale run logs and public demo.
+3. Seek multi-GPU credits or donated compute through research institutions, academic collaborations, cloud startup/research programs and compute-donation partners.
+4. The AWS Cloud Credits for Research programme is global but currently defines eligible applicants as full-time faculty, full-time research staff or graduate/postgraduate/PhD students at accredited research institutions. Student awards may request up to $5,000; an official institution-issued email and AWS account are required. An undergraduate should not assume they qualify individually; a faculty-led institutional collaboration is the more realistic route to investigate.
+5. Hugging Face Community GPU grants support eligible public Spaces; they are useful for a later inference/demo deployment, not direct financing of a 10B Jobs pretraining run.
+6. Secure written credits, an approved budget ceiling, storage and restart plan before launching the full run.
 
-The numbers above cover only approximate base-model pretraining compute. They do not include:
+## F. Exclusions and release gates
 
-- Corpus acquisition, licensing, cleaning, deduplication, labelling, and data governance.
-- Tokenizer research, architecture experiments, and engineering time.
-- Multi-node networking, storage, checkpoint replication, and experiment tracking.
-- Instruction tuning, reasoning, coding, tool-use, safety, and preference optimization.
-- JagX-owned vision, audio, speech, video, embedding, and media-generation components.
-- Evaluation infrastructure, red-teaming, inference hosting, monitoring, and incident response.
+The estimates do not include:
+- Data licensing, source review, acquisition, cleaning, deduplication, labelling or native-speaker review.
+- Vision/audio/video/robotics/VLA specialist models and datasets.
+- Instruction tuning, tool-use training, preference optimization and safety tuning.
+- Evaluation infrastructure, red-teaming, inference hosting, monitoring and incident response.
 
-## E. Release gates
-
-1. Verify the pipeline smoke test and its random initialization.
-2. Confirm dataset provenance, deduplication, privacy protections, and isolated held-out evaluation data.
-3. Finalize the 10B architecture, tokenizer, context length, token budget, and distributed-training implementation.
-4. Measure sustained throughput on the target GPU configuration; update this budget using measured results.
-5. Secure compute funding and infrastructure before starting full pretraining.
-6. Run post-training, modality work, tool integration, safety review, and independent benchmarks before any public model claim.
-
-A completed pretraining run or falling loss does not by itself prove that JagX is a useful, safe, or production-ready assistant.
+No large training run should start until dataset provenance, architecture, throughput, GPU-hour estimate, checkpoint recovery, safety plan and funding have been reviewed. Falling training loss is not proof of useful intelligence or production readiness.
