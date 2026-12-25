@@ -699,3 +699,65 @@ async def test_cloudflare_rejects_model_override_and_oversized_image_before_netw
             messages=[message],
             provider="cloudflare",
         )
+
+
+
+@pytest.mark.asyncio
+async def test_auto_routing_prefers_configured_jagx_owned_checkpoint(monkeypatch):
+    class JagXResponse(FakeResponse):
+        def json(self):
+            return {
+                "model": "jagwax/JagX-Seed-Model",
+                "choices": [{"message": {"content": "JagX-owned model response"}}],
+            }
+
+    class JagXClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return JagXResponse()
+
+    JagXClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", JagXClient)
+    settings = Settings(_env_file=None)
+    settings.jagx_model_enabled = True
+    settings.jagx_model_base_url = "https://inference.example.test/v1"
+    settings.jagx_model_api_key = "test-owned-model-secret"
+    settings.jagx_model_id = "jagwax/JagX-Seed-Model"
+
+    output, provider, model, metadata = await ModelGateway(settings).complete(
+        messages=[ChatMessage(role="user", content="Explain binary search.")],
+        provider="auto",
+        reasoning_effort="high",
+        max_output_tokens=1024,
+    )
+
+    assert output == "JagX-owned model response"
+    assert provider == "jagx_model"
+    assert model == "jagwax/JagX-Seed-Model"
+    assert metadata["owned_checkpoint"] is True
+    sent = JagXClient.requests[0]
+    assert sent["url"] == "https://inference.example.test/v1/chat/completions"
+    assert sent["headers"]["Authorization"] == "Bearer test-owned-model-secret"
+    assert sent["json"]["model"] == "jagwax/JagX-Seed-Model"
+    assert sent["json"]["stream"] is False
+
+
+@pytest.mark.asyncio
+async def test_jagx_text_checkpoint_rejects_image_requests(monkeypatch):
+    settings = Settings(_env_file=None)
+    settings.jagx_model_enabled = True
+    settings.jagx_model_base_url = "https://inference.example.test/v1"
+    settings.jagx_model_api_key = "test-owned-model-secret"
+
+    with pytest.raises(ProviderUnavailable, match="text-only"):
+        await ModelGateway(settings).complete(
+            messages=[ChatMessage(
+                role="user",
+                content=[
+                    {"type": "text", "text": "Describe this"},
+                    {"type": "image_url", "image_url": {"url": "data:image/png;base64,aGVsbG8="}},
+                ],
+            )],
+            provider="jagx_model",
+            max_output_tokens=256,
+        )
