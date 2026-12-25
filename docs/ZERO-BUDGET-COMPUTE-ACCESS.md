@@ -13,6 +13,23 @@ The no-money plan therefore has two parallel tracks:
 
 No grant has been submitted or approved and no compute allocation has been awarded.
 
+## Track A0 — free GitHub Actions CPU seed run
+
+JagX AI Sharp is a public GitHub repository. GitHub documents that standard GitHub-hosted runners are free for public repositories. A bounded CPU-only seed training workflow has been committed at `.github/workflows/seed-cpu-pretrain.yml`.
+
+The workflow:
+- Runs on a standard `ubuntu-latest` runner, not a paid larger runner.
+- Initializes a small model from random weights and runs 80 steps.
+- Uses no Hugging Face token and makes no Hub upload.
+- Checks the training report and uploads a temporary artifact with seven-day retention.
+- Is a CPU smoke experiment only; it cannot train the 10B model.
+
+Run status is tracked here:
+https://github.com/Tajudeen001-security/JagX-AI-sharp/actions
+
+Official GitHub billing policy:
+https://docs.github.com/en/actions/concepts/billing-and-usage
+
 ## Track A — start a free GPU experiment now
 
 ### Kaggle Notebooks
