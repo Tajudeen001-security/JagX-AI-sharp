@@ -69,13 +69,13 @@ def main() -> int:
         try:
             record = json.loads(line)
             if not isinstance(record, dict):
-                raise ValueError(f"line {number}: each JSONL row must be an object")
+                raise TypeError(f"line {number}: each JSONL row must be an object")
             digest, split = validate_record(record, number)
             if digest in seen:
                 raise ValueError(f"line {number}: duplicate conversation")
             seen.add(digest)
             counts[split] += 1
-        except (json.JSONDecodeError, ValueError) as exc:
+        except (json.JSONDecodeError, TypeError, ValueError) as exc:
             errors.append(str(exc))
 
     manifest = {
