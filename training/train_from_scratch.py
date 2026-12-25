@@ -8,6 +8,7 @@ from __future__ import annotations
 import json
 import math
 import os
+import platform
 import random
 import time
 from pathlib import Path
@@ -35,6 +36,7 @@ MAX_STEPS = int(os.getenv("JAGX_MAX_STEPS", "80"))
 SAVE_STEPS = int(os.getenv("JAGX_SAVE_STEPS", str(max(20, MAX_STEPS // 2))))
 RESUME_FROM_CHECKPOINT = os.getenv("JAGX_RESUME_FROM_CHECKPOINT") or None
 SKIP_HUB_UPLOAD = os.getenv("JAGX_SKIP_HUB_UPLOAD", "0").lower() in {"1", "true", "yes"}
+ALLOW_CPU_SMOKE = os.getenv("JAGX_ALLOW_CPU_SMOKE", "0").lower() in {"1", "true", "yes"}
 MAX_LENGTH = 256
 VOCAB_SIZE = 2048
 
@@ -165,8 +167,19 @@ def write_jsonl(path: Path, rows):
 
 
 def main():
-    if not torch.cuda.is_available():
-        raise RuntimeError("A GPU is required for this first training run.")
+    has_cuda = torch.cuda.is_available()
+    if not has_cuda and not ALLOW_CPU_SMOKE:
+        raise RuntimeError(
+            "A GPU is required by default. Set JAGX_ALLOW_CPU_SMOKE=1 only for "
+            "a bounded CPU pipeline smoke test; this is not full model pretraining."
+        )
+    if not has_cuda:
+        torch.set_num_threads(max(1, min(2, os.cpu_count() or 1)))
+    accelerator_name = (
+        torch.cuda.get_device_name(0)
+        if has_cuda
+        else f"CPU ({platform.processor() or platform.machine()})"
+    )
     token = os.getenv("HF_TOKEN")
     if not SKIP_HUB_UPLOAD and not token:
         raise RuntimeError(
@@ -250,7 +263,7 @@ def main():
         "parameters": parameter_count,
         "model_type": "gpt2_decoder",
         "pretrained_checkpoint_loaded": False,
-        "gpu": torch.cuda.get_device_name(0),
+        "gpu": accelerator_name,
         "train_examples": len(train_rows),
         "validation_examples": len(validation_rows),
         "tokenizer_vocab": len(tokenizer),
@@ -271,7 +284,7 @@ def main():
         save_strategy="steps",
         save_steps=SAVE_STEPS,
         save_total_limit=2,
-        fp16=True,
+        fp16=has_cuda,
         report_to="none",
         dataloader_num_workers=0,
         seed=SEED,
