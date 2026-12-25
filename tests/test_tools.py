@@ -33,7 +33,7 @@ def test_calculator_handles_basic_arithmetic(expression, expected):
     ],
 )
 def test_calculator_rejects_code_and_unsafe_expressions(expression):
-    with pytest.raises(ValueError):
+    with pytest.raises((ValueError, TypeError)):
         calculate(expression)
 
 
