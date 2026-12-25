@@ -153,12 +153,20 @@ async def capabilities() -> dict[str, Any]:
             "reasoning_effort_controls": True,
             "task_aware_model_routing": True,
             "optional_same_model_verification": True,
-            "bounded_agent_tools": bool(
-                settings.cloudflare_ai_base_url and settings.cloudflare_ai_api_key
-            ),
+            "bounded_agent_tools": "cloudflare" in gateway.available(),
             "agent_tool_provider": (
-                "cloudflare-worker"
-                if settings.cloudflare_ai_base_url and settings.cloudflare_ai_api_key
+                "cloudflare"
+                if "cloudflare" in gateway.available()
+                else None
+            ),
+            "agent_tools": (
+                ["calculator", "project_plan", "get_capabilities"]
+                if "cloudflare" in gateway.available()
+                else []
+            ),
+            "agent_execution_scope": (
+                "calculator-and-non-executing-project-plan-only"
+                if "cloudflare" in gateway.available()
                 else None
             ),
             "robotics_planning": "simulation-proposal-only",
