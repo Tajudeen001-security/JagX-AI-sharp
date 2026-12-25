@@ -7,7 +7,7 @@ import json
 import os
 import sys
 import time
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
@@ -130,7 +130,7 @@ def main() -> int:
 
     summary = {
         "product": "JagX AI Sharp",
-        "run_at": datetime.now(timezone.utc).isoformat(),
+        "run_at": datetime.now(UTC).isoformat(),
         "base_url": args.base_url,
         "requested_provider": args.provider,
         "reasoning_effort": args.effort,
