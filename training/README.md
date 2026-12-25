@@ -1,88 +1,89 @@
 # JagX 10B foundation-model training programme
 
-This is the training programme for JagX's own approximately **10-billion-parameter** foundation model. The target is a new JagX model trained from random initialization, not a fine-tune or relabelled copy of an external pretrained checkpoint.
+This programme targets JagX's own approximately **10-billion-parameter** foundation model trained from random initialization. The independent production profile must be able to run with third-party foundation-model routes disabled.
 
-The full capability contract is in [JAGX-10B-CAPABILITY-SPEC.md](../docs/JAGX-10B-CAPABILITY-SPEC.md). The advanced product and embodied AI programme is in [ADVANCED-CAPABILITIES-AND-EMBODIED-AI.md](../docs/ADVANCED-CAPABILITIES-AND-EMBODIED-AI.md).
+## Honest current status
 
-## Important status distinction
+- The 10B architecture is a calculated proposal at **10,133,803,008 parameters**, checked by `training/count_parameters.py`.
+- No 10B training job has started and no 10B checkpoint or weights exist.
+- The 11.5M-parameter GPT-2-style script `train_from_scratch.py` is a small pipeline smoke test only. It is not the 10B model and is not a useful assistant.
+- The connected Hugging Face account is Free/non-PRO. No Hugging Face Jobs are currently active. Previously attempted paid Jobs were rejected with HTTP 402 because a positive compute-credit balance is required.
+- The current full-scale data corpus has not yet been collected. The source registry presently admits only project-authored material; external datasets remain pending rights review.
 
-- **10B is the actual base-model target.** The final parameter count, architecture, context length, tokenizer, and training recipe must be finalized and benchmarked before full-scale pretraining.
-- The current 11.5M-parameter script is only a pipeline smoke test. It validates pipeline mechanics, not general intelligence.
-- No 10B training run has started. Do not describe the target model as trained, uploaded, deployed, or working until logs and artifacts prove each stage.
-- Do not load another company's pretrained weights into the JagX base model. External models may be used only in a separate, consent-controlled evaluation harness—not as hidden runtime fallback.
-- A text-only 10B model does not automatically become a robot controller, speech model, video generator or image model. Those require dedicated JagX-owned or appropriately licensed components and their own evaluation.
+## Architecture proposal
 
-## Current pipeline smoke test
+Machine-readable proposal: [configs/jagx-10b-proposal.json](configs/jagx-10b-proposal.json)
 
-- Training method: causal language-model training from random initialization.
-- Base checkpoint: none; no pretrained model weights are downloaded or loaded.
-- Tokenizer: trained from the same JagX-authored seed corpus.
-- Architecture: small GPT-2-style decoder used only to exercise the pipeline.
-- Training data: deterministic starter examples authored in the training script; no private user messages and no external training text.
-- Target: Hugging Face Jobs, GPU flavor t4-small.
-- Artifacts: private model repository jagwax/JagX-Seed-Model and private dataset repository jagwax/JagX-Training-Corpus.
+- Decoder family: Llama-style causal decoder.
+- Hidden size: 4,096.
+- Layers: 44.
+- Attention: 32 query heads and 8 key/value heads (GQA).
+- MLP intermediate size: 14,336 with SwiGLU.
+- Vocabulary target: 65,536.
+- Context proposal: 8,192 tokens.
+- Untied token embeddings and LM head.
+- BF16 training target, sharded checkpoints, gradient checkpointing, and FSDP/ZeRO-3-class distributed sharding.
 
-The smoke test verifies tokenization, random initialization, gradient updates, held-out evaluation, checkpoint export and Hub upload. It is not a capability model.
+The parameter-count estimator includes token embeddings, attention projections, MLP projections, RMSNorm parameters, final norm, and the untied LM head. The proposal is not frozen until the exact implementation is instantiated and checked. Context length, tokenizer, sequence packing, architecture and parameter count require benchmarking before the full run.
 
-## 10B text-model training stages
-
-1. **Data governance:** collect properly licensed or internally authored text and code; record source, license, language, date and permitted use; deduplicate; filter low-quality and unsafe material; keep evaluation sets isolated.
-2. **Coverage:** develop balanced data for conversation, reasoning, mathematics, STEM, programming, software engineering, cyber defence, business, research, multilingual/African languages, tool use, planning and safety.
-3. **Tokenizer and architecture:** test vocabulary coverage, sequence packing, context strategy, embeddings, normalization, attention implementation, positional encoding and exact parameter count.
-4. **Distributed trainer:** implement multi-GPU and multi-node execution as required, precision strategy, gradient accumulation, parallelism, checkpoint sharding, restart recovery, metrics and experiment tracking.
-5. **Measured scaling:** profile data throughput, utilization, memory, tokens/second, loss curves, checkpoint time and costs on intended hardware.
-6. **Full pretraining:** train the finalized approximately 10B base model from random initialization using a justified token budget and secured compute budget.
-7. **Post-training:** separate instruction tuning, reasoning/math, code/software engineering, tool-use, multilingual, safety and preference-optimization stages. Maintain dataset and metric versions.
-
-## JagX-owned multimodal and embodied model family
-
-Plan and train/evaluate separate components rather than assuming the text model can do everything:
-
-- Vision encoder/reasoner for images, screenshots, spatial understanding and scene perception.
-- Audio speech-recognition model for streaming transcription, noisy environments, speaker turns and multilingual code-switching.
-- JagX text-to-speech model for natural streaming speech and expressive output.
-- Temporal video model for event localization, action understanding and audio/video alignment.
-- Image/video/audio generation models with provenance and rights checks.
-- Embedding/retrieval models for long-term project and document knowledge.
-- Robot spatial/perception model for sensor fusion, scene graphs, localization and object states.
-- Robot vision-language-action model for bounded skill/action outputs, trained from authorized demonstrations, simulation trajectories and teleoperation logs.
-- Edge variants for approved devices that need low-latency, offline operation.
-
-Robot training corpora must record sensor calibration, timestamps, embodiment/hardware, action schema, operator authorization, environment, task goal, success/failure and safety interventions. Use simulation and real-world data with rights documentation. Do not collect private home/camera/voice data without explicit informed consent.
-
-## Tool and agent behaviour training
-
-Create supervised and preference datasets for:
-- Planning before complex edits and presenting diffs.
-- Selecting and calling typed tools with minimum required permissions.
-- Checking tool results and distinguishing planned, attempted, succeeded and failed actions.
-- Parallel subagent delegation, disagreement resolution and final synthesis.
-- Persistent memory retrieval, correction, user control and forgetting/deletion requests.
-- Research citation quality and current-information verification.
-- Computer-use state verification and secure recovery.
-- Robot task decomposition, stop conditions, uncertainty, safe handoff and operator communication.
-
-Tool execution must remain controlled by deterministic authorization software, not learned text instructions alone.
-
-## Run the pipeline smoke test
-
-Use a Hugging Face Job with GPU access and secure token forwarding:
+Check it:
 
 ~~~bash
-JAGX_MODEL_REPO=jagwax/JagX-Seed-Model \
-JAGX_DATASET_REPO=jagwax/JagX-Training-Corpus \
-JAGX_MAX_STEPS=80 \
-python training/train_from_scratch.py
+python training/count_parameters.py
 ~~~
 
-Never commit a Hugging Face token to GitHub. Keep model and data repositories private until reviewed.
+## Corpus policy and quality gates
 
-## Evaluate a trained smoke-test checkpoint
+Before training, every pretraining row must contain:
+- `text` and metadata for source ID, document ID, license, language, domain and split.
+- Explicit content review, rights confirmation and privacy review.
+- Explicit false values for personal-data, secret and missing-consent flags.
+- A source registered as approved in `training/data-sources.json`, with an allowlisted license matching the record.
+- A stable document-level train/validation/test split.
+
+The corpus preparer streams JSONL, verifies provenance, deduplicates exact text with a disk-backed SQLite index, prevents a document from crossing splits, records language/domain/license counts and writes output atomically only when all three splits pass.
 
 ~~~bash
-python training/evaluate_seed.py --model-path /path/to/jagx-checkpoint --output results/jagx-seed-evaluation.json
+python training/prepare_corpus.py \
+  --input data/pretraining-candidate.jsonl \
+  --output data/pretraining-accepted.jsonl \
+  --manifest results/pretraining-manifest.json \
+  --source-registry training/data-sources.json
 ~~~
 
-A result marked `not_ready` must not be used for production inference. Even a higher score only moves the checkpoint to human review.
+The file `training/data-sources.json` intentionally contains no approved third-party corpora yet. Add a source only after verifying its exact dataset and underlying-work terms, attribution, commercial-use rights, consent, privacy, and relevant law. A license allowlist is a screening tool, not legal advice. Do not train on private conversations, secrets, personal records or scraped data with unclear rights.
 
-See [COMPUTE-BUDGET.md](COMPUTE-BUDGET.md) for the smoke test's time limit and cost and the separate illustrative 10B compute estimate.
+The smoke corpus currently authored in `train_from_scratch.py` is not representative of the final corpus. It must not be scaled by simply generating more repetitive examples.
+
+## Training stages
+
+1. Build a diverse, licensed corpus and isolate independent validation and test sets.
+2. Build a tokenizer from the accepted training split only; record vocabulary coverage and language distribution.
+3. Implement and test the exact architecture from random initialization.
+4. Benchmark data throughput, sequence packing, memory, GPU utilization, sustained tokens/second and checkpoint recovery on the target cluster.
+5. Validate FSDP/ZeRO sharding, mixed precision, gradient checkpointing, optimizer state sharding, restart recovery and experiment tracking.
+6. Pretrain the full 10B base model using the secured token budget and funded multi-GPU compute.
+7. Run separate instruction, reasoning/math, coding/software-engineering, multilingual, tool-use, safety and preference-optimization stages.
+8. Build JagX-owned vision, speech/audio, video, spatial/perception, VLA/robotics, embedding and generation components. These are distinct systems; a text-only checkpoint does not automatically acquire them.
+9. Integrate tools and persistent agents behind deterministic authorization, audit and safety layers.
+10. Run held-out evaluations, red-team tests and human review before deployment.
+
+## Compute estimate tool
+
+Use the machine-readable model proposal and explicit hardware assumptions:
+
+~~~bash
+python training/estimate_compute.py \
+  --gpus 8 \
+  --peak-tflops 312 \
+  --efficiency 0.35 \
+  --hourly-cost-usd 20
+~~~
+
+This is a compute-only estimate. Replace the peak throughput, efficiency, GPU count and live hourly rate with measured provider values. The formula is approximately `6 × parameters × training_tokens`; it is not a performance guarantee.
+
+## First smoke test (not the 10B model)
+
+The existing small-run script is for verifying random initialization, tokenization, loss calculation and Hub upload mechanics only. It uses an 80-step setting on one T4 and a synthetic JagX-authored seed curriculum. Do not use it as the final training recipe or claim its output is the 10B model.
+
+Never commit a Hugging Face token to GitHub. Do not launch paid hardware without a visible approved budget and positive compute credits.
