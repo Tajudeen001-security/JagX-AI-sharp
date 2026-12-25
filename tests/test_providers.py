@@ -761,3 +761,43 @@ async def test_jagx_text_checkpoint_rejects_image_requests(monkeypatch):
             provider="jagx_model",
             max_output_tokens=256,
         )
+
+
+@pytest.mark.asyncio
+async def test_agent_auto_routing_prefers_owned_jagx_model_when_available(monkeypatch):
+    class JagXResponse(FakeResponse):
+        def json(self):
+            return {
+                "model": "jagwax/JagX-Seed-Model",
+                "choices": [{"message": {"content": "I can prepare a task plan."}}],
+            }
+
+    class JagXClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return JagXResponse()
+
+    JagXClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", JagXClient)
+    settings = Settings(_env_file=None)
+    settings.jagx_model_enabled = True
+    settings.jagx_model_base_url = "https://inference.example.test/v1"
+    settings.jagx_model_api_key = "owned-secret"
+    settings.jagx_model_id = "jagwax/JagX-Seed-Model"
+    settings.cloudflare_account_id = "external-account"
+    settings.cloudflare_api_token = "external-token"
+
+    output, provider, model, metadata = await ModelGateway(settings).complete(
+        messages=[ChatMessage(role="user", content="Plan a safe software release.")],
+        provider="auto",
+        task_mode="agent",
+        reasoning_effort="medium",
+        max_output_tokens=1024,
+    )
+
+    assert output == "I can prepare a task plan."
+    assert provider == "jagx_model"
+    assert model == "jagwax/JagX-Seed-Model"
+    assert metadata["owned_checkpoint"] is True
+    assert len(JagXClient.requests) == 1
+    assert JagXClient.requests[0]["url"] == "https://inference.example.test/v1/chat/completions"
