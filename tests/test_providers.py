@@ -248,6 +248,51 @@ async def test_cloudflare_jagx_worker_provider_uses_server_bearer_key(monkeypatc
 
 
 @pytest.mark.asyncio
+async def test_agent_mode_can_plan_without_claiming_direct_rest_tool_execution(monkeypatch):
+    class DirectCloudflareResponse(FakeResponse):
+        def json(self):
+            return {
+                "success": True,
+                "result": {
+                    "model": "@cf/qwen/qwen3.8-27b",
+                    "choices": [{
+                        "message": {"role": "assistant", "content": "Here is a verified task plan."},
+                        "finish_reason": "stop",
+                    }],
+                },
+                "errors": [],
+            }
+
+    class DirectCloudflareClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return DirectCloudflareResponse()
+
+    DirectCloudflareClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", DirectCloudflareClient)
+    settings = Settings(_env_file=None)
+    settings.cloudflare_account_id = "test-account-id"
+    settings.cloudflare_api_token = "test-workers-ai-token"
+
+    output, provider, model, metadata = await ModelGateway(settings).complete(
+        messages=[
+            ChatMessage(role="system", content="Plan carefully; do not claim to run tools."),
+            ChatMessage(role="user", content="Plan a secure release."),
+        ],
+        provider="auto",
+        task_mode="agent",
+        reasoning_effort="high",
+        max_output_tokens=2048,
+    )
+
+    assert output == "Here is a verified task plan."
+    assert provider == "cloudflare"
+    assert model == "@cf/qwen/qwen3.8-27b"
+    assert metadata["transport"] == "cloudflare_workers_ai_rest"
+    assert metadata.get("tool_calls") is None
+
+
+@pytest.mark.asyncio
 async def test_cloudflare_direct_rest_uses_account_token_and_parses_envelope(monkeypatch):
     class DirectCloudflareResponse(FakeResponse):
         def json(self):
