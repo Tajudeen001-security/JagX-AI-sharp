@@ -117,6 +117,12 @@ python -m training.preflight \
 
 This checks the exact parameter count, approved corpus manifest, three-way document counts, tokenizer hash/vocabulary, uint16 stream sizes and complete training token budget. A passing report means only that the data artifacts match; a multi-GPU hardware smoke test, throughput profile, checkpoint/restart validation and independent review are still mandatory.
 
+## Run the free Kaggle seed experiment
+
+The importable Kaggle notebook is [JagX-Seed-Free-GPU.ipynb](kaggle/JagX-Seed-Free-GPU.ipynb). It uses Kaggle's free P100 GPU where available, runs a bounded 11.5M-parameter random-initialization smoke test, saves locally, and does not require HF_TOKEN or upload credentials. The notebook has not been executed on a connected Kaggle account yet. This is **not** 10B training and does not produce a production assistant.
+
+See [Zero-Budget Compute Access](../docs/ZERO-BUDGET-COMPUTE-ACCESS.md) and the [Research Compute Concept Note](../docs/RESEARCH-COMPUTE-CONCEPT-NOTE.md) for Kaggle, AISCA, AI Fund, AWS and Google research routes.
+
 ## Distributed 10B pretraining
 
 The experimental trainer requires Linux, CUDA, BF16-capable GPUs, and at least four GPUs by default. It creates the model from `LlamaConfig` with random weights; it does not call `from_pretrained()`.
