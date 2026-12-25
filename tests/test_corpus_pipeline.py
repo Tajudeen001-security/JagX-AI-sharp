@@ -40,6 +40,13 @@ def row(document_id: str, split: str, text: str | None = None):
     }
 
 
+def write_registry(path: Path):
+    path.write_text(json.dumps({
+        "policy": {"allowed_licenses": ["custom-jagx"]},
+        "sources": [{"source_id": "jagx-original", "license": "custom-jagx", "status": "approved"}],
+    }), encoding="utf-8")
+
+
 def test_corpus_record_requires_reviewed_registry_source():
     sources, licenses = registry()
     assert validate_record(row("a", "train"), 1, sources, licenses)["split"] == "train"
@@ -67,10 +74,7 @@ def test_corpus_record_rejects_personal_data():
 
 def test_corpus_split_leakage_fails_atomically(tmp_path: Path):
     registry_path = tmp_path / "sources.json"
-    registry_path.write_text(json.dumps({
-        "policy": {"allowed_licenses": ["custom-jagx"]},
-        "sources": [{"source_id": "jagx-original", "license": "custom-jagx", "status": "approved"}],
-    }), encoding="utf-8")
+    write_registry(registry_path)
     input_path = tmp_path / "input.jsonl"
     rows = [row("same-doc", "train"), row("same-doc", "validation"), row("heldout", "test")]
     input_path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
@@ -81,28 +85,67 @@ def test_corpus_split_leakage_fails_atomically(tmp_path: Path):
     assert any("appears in both" in error for error in report["validation_errors"])
 
 
+def test_corpus_duplicate_content_is_rejected(tmp_path: Path):
+    registry_path = tmp_path / "sources.json"
+    write_registry(registry_path)
+    input_path = tmp_path / "input.jsonl"
+    shared = "This exact reviewed paragraph must never appear in two corpus splits or documents."
+    rows = [row("a", "train", shared), row("b", "validation", shared), row("c", "test")]
+    input_path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
+    report = prepare_corpus(
+        input_path, tmp_path / "accepted.jsonl", tmp_path / "manifest.json", registry_path
+    )
+    assert report["ready_for_training"] is False
+    assert any("duplicate content" in error for error in report["validation_errors"])
+
+
+def test_valid_three_way_corpus_writes_output_and_manifest(tmp_path: Path):
+    registry_path = tmp_path / "sources.json"
+    write_registry(registry_path)
+    input_path = tmp_path / "input.jsonl"
+    rows = [row("train-doc", "train"), row("valid-doc", "validation"), row("test-doc", "test")]
+    input_path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
+    output = tmp_path / "accepted.jsonl"
+    manifest_path = tmp_path / "manifest.json"
+    report = prepare_corpus(input_path, output, manifest_path, registry_path)
+    assert report["ready_for_training"] is True
+    assert output.exists()
+    assert json.loads(manifest_path.read_text(encoding="utf-8"))["unique_records"] == 3
+
+
 def test_corpus_requires_all_three_splits(tmp_path: Path):
     registry_path = tmp_path / "sources.json"
-    registry_path.write_text(json.dumps({
-        "policy": {"allowed_licenses": ["custom-jagx"]},
-        "sources": [{"source_id": "jagx-original", "license": "custom-jagx", "status": "approved"}],
-    }), encoding="utf-8")
+    write_registry(registry_path)
     input_path = tmp_path / "input.jsonl"
     rows = [row("train-doc", "train"), row("valid-doc", "validation")]
     input_path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
-    report = prepare_corpus(input_path, tmp_path / "accepted.jsonl", tmp_path / "manifest.json", registry_path)
+    report = prepare_corpus(
+        input_path, tmp_path / "accepted.jsonl", tmp_path / "manifest.json", registry_path
+    )
     assert report["ready_for_training"] is False
 
 
 def test_10b_architecture_parameter_count():
-    config = json.loads(Path("training/configs/jagx-10b-proposal.json").read_text(encoding="utf-8"))
+    config = json.loads(
+        Path("training/configs/jagx-10b-proposal.json").read_text(encoding="utf-8")
+    )
     result = count_parameters(config)
     assert result["total_parameters"] == 10_133_803_008
-    assert config["parameter_estimate"]["expected_min"] <= result["total_parameters"] <= config["parameter_estimate"]["expected_max"]
+    assert config["training"]["target_tokens"] == result["total_parameters"] * 20
+    assert (
+        config["parameter_estimate"]["expected_min"]
+        <= result["total_parameters"]
+        <= config["parameter_estimate"]["expected_max"]
+    )
 
 
-def test_compute_estimate_is_assumption_based():
-    result = estimate(10_000_000_000, 200_000_000_000, 8, 312, 0.5, 20)
+def test_compute_estimate_matches_exact_10b_configuration():
+    config = json.loads(
+        Path("training/configs/jagx-10b-proposal.json").read_text(encoding="utf-8")
+    )
+    parameters = count_parameters(config)["total_parameters"]
+    token_count = config["training"]["target_tokens"]
+    result = estimate(parameters, token_count, 8, 312, 0.5, 20)
     assert result["tokens_per_parameter"] == 20
-    assert round(result["estimated_wall_clock_days"]) == 111
-    assert 53_000 < result["estimated_compute_cost_usd"] < 54_000
+    assert round(result["estimated_wall_clock_days"]) == 114
+    assert 54_000 < result["estimated_compute_cost_usd"] < 55_000
