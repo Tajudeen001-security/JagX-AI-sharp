@@ -13,7 +13,7 @@
 - [x] Cloudflare Workers AI provider adapter for JagX app backends.
 - [x] Task-aware `auto` provider routing with explicit fallback controls.
 - [x] Optional same-model answer verification pass for higher-assurance responses.
-- [ ] Enable bounded Cloudflare tool-agent execution through the Python API; direct REST currently provides plan-only agent responses.
+- [x] Enable bounded server-side agent tools through direct Workers AI: calculator, project-plan scaffold, and capability lookup only.
 - [ ] Complete and verify the optional legacy Cloudflare Worker secret bridge; the direct REST text/vision routes are the active production path.
 - [x] Run an installed-environment test suite, lint checks, and Python compilation.
 - [x] Add deployment configuration, API authentication, and upload validation.
@@ -27,7 +27,7 @@
 - The API rejects incomplete/truncated outputs instead of treating them as finished answers.
 - Requested high/xhigh reasoning is currently mapped to medium for reliable completion on the selected models; the applied level is returned in response metadata.
 - Research requests return unavailable until a server-side retrieval key is configured.
-- Agent mode is planning-only until the optional Worker tool bridge is safely configured.
+- Agent mode can call the server-side calculator, project-plan scaffold, and capability lookup. It cannot access files, shells, the web, deployments, accounts, or devices.
 - Native audio/video, browser or mouse control, and direct device/robot actuation are not implemented.
 
 ## Phase 1 — useful daily assistant
