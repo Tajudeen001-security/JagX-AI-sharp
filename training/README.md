@@ -12,7 +12,7 @@ This directory starts JagX's independent model-training programme.
 - Target: Hugging Face Jobs, GPU flavor t4-small.
 - Artifacts: private model repository jagwax/JagX-Seed-Model and private dataset repository jagwax/JagX-Training-Corpus.
 
-The first run is deliberately small. It validates tokenization, random initialization, gradient training, held-out evaluation, checkpoint export, and Hub upload. It is not a claim that a small model can replace a strong general assistant.
+The first run is deliberately small. It validates tokenization, random initialization, gradient training, held-out evaluation, checkpoint export, and Hub upload. It is not a claim that a small model can replace a strong general assistant. The separate `evaluate_seed.py` command loads only local checkpoint files and reports diagnostic arithmetic and answer-marker results; it does not download another model.
 
 ## Run
 
@@ -26,6 +26,14 @@ python training/train_from_scratch.py
 ~~~
 
 Never commit the Hub token to GitHub. Keep the model and data repositories private until reviewed.
+
+## Evaluate a trained checkpoint
+
+~~~bash
+python training/evaluate_seed.py --model-path /path/to/jagx-checkpoint --output results/jagx-seed-evaluation.json
+~~~
+
+A result marked `not_ready` must not be used for production inference. Even a higher score only moves the checkpoint to human review; it does not automatically approve release.
 
 ## Scale-up gates
 
