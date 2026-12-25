@@ -89,3 +89,22 @@ No deployment to public roads or safety-critical machinery without qualified eng
 - [ ] Publish benchmark results, data provenance, model limitations, safety results, and rollback instructions before public release.
 
 A 10B parameter count does not guarantee intelligence or multimodal capability. The model family, tools, training data, and each shipped feature must pass independent evaluation. The compute estimate is documented in training/COMPUTE-BUDGET.md.
+
+## Phase 7 — advanced agentic, multimodal and embodied JagX
+
+- [ ] Live web and approved social-source search with freshness, citation and alerting.
+- [ ] Natural streaming voice, speech transcription, speech generation, interruption and multilingual support.
+- [ ] Video understanding, timestamped event search, audio/video alignment and creative media generation.
+- [ ] Persistent user-owned agent workspaces with scoped memory, skills, connectors/MCP, subagents, computer-use sandbox and long-running checkpoints.
+- [ ] Document, spreadsheet, presentation, email, calendar and project-tool workflows with explicit approvals.
+- [ ] JagX-owned perception, spatial reasoning and vision-language-action (VLA) research for robotics.
+- [ ] ROS 2 integration, simulator/digital-twin support, sensor replay and hardware-in-the-loop evaluation.
+- [ ] Humanoid, manipulator, wheeled, quadruped, assistive, agricultural, warehouse and civilian inspection robot profiles.
+- [ ] Sensor fusion, 3D scene understanding, mapping/SLAM, localization, navigation, manipulation, whole-body balance and skill learning.
+- [ ] Multi-robot task allocation, fleet monitoring, communication-loss behavior and operator handoff.
+- [ ] Edge deployment, offline-safe behavior, secure device identity, signed skill/model updates and runtime health monitoring.
+- [ ] Smart-home, wearable, AR/VR, in-car assistant and connected-device integrations using device-specific permission scopes.
+- [ ] Independent safety-controller interfaces, emergency-stop validation, risk assessments and supervised hardware trials.
+- [ ] Publish modality-specific and robotics benchmark results before enabling each capability.
+
+Do not treat product inspiration, simulation success or a demonstration as proof of production readiness.
