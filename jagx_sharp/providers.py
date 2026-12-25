@@ -280,20 +280,14 @@ class ModelGateway:
         reasoning_effort: str,
         max_output_tokens: int,
     ) -> tuple[str, str, dict[str, Any]]:
-        """Call Workers AI directly through Cloudflare's account-scoped REST API."""
+        """Route text to GPT-OSS 120B and image requests to Qwen vision."""
         account_id = self.settings.cloudflare_account_id.strip()
         api_token = self.settings.cloudflare_api_token
         if not account_id or not api_token:
             raise ProviderUnavailable("Cloudflare account ID and API token are required")
 
-        configured_model = self.settings.cloudflare_ai_model
-        selected_model = model or configured_model
-        if selected_model != configured_model:
-            raise ProviderUnavailable(
-                f"Cloudflare model is pinned to {configured_model}; custom model overrides are unsupported"
-            )
-
         max_image_data_url_chars = int(5 * 1024 * 1024 * 4 / 3 + 256)
+        has_images = False
         for message in messages:
             if not isinstance(message.content, list):
                 continue
@@ -302,81 +296,129 @@ class ModelGateway:
                     continue
                 image = part.get("image_url", {})
                 image_url = image.get("url") if isinstance(image, dict) else None
-                if (
-                    isinstance(image_url, str)
-                    and image_url.startswith("data:image/")
-                    and len(image_url) > max_image_data_url_chars
-                ):
-                    raise ProviderUnavailable(
-                        "Cloudflare image input is limited to 5 MB; use a smaller image"
-                    )
+                if isinstance(image_url, str) and image_url.startswith("data:image/"):
+                    has_images = True
+                    if len(image_url) > max_image_data_url_chars:
+                        raise ProviderUnavailable(
+                            "Cloudflare image input is limited to 5 MB; use a smaller image"
+                        )
 
-        conversation = [
-            {"role": item.role, "content": _as_chat_completions_content(item.content)}
-            for item in messages
-        ]
-        # Qwen's xhigh mode can exhaust the response budget in its private reasoning
-        # channel and return no user-visible content. Medium is the strongest reliably
-        # completing setting on the active Workers AI endpoint.
-        applied_reasoning_effort = "low" if reasoning_effort == "low" else "medium"
-        payload = {
-            "messages": conversation,
-            "max_tokens": min(max_output_tokens, 8192),
-            "temperature": 0.7,
-            "reasoning_effort": applied_reasoning_effort,
-            "chat_template_kwargs": {
-                "enable_thinking": True,
-                "clear_thinking": True,
-            },
-            "store": False,
-            "stream": False,
-        }
+        text_model = self.settings.cloudflare_ai_model
+        vision_model = self.settings.cloudflare_vision_model
+        selected_model = vision_model if has_images else text_model
+        if model and model != selected_model:
+            raise ProviderUnavailable(
+                f"Cloudflare model is pinned to {selected_model} for this request type; "
+                "custom model overrides are unsupported"
+            )
+
+        max_tokens = min(max_output_tokens, 8192)
+        if selected_model == "@cf/openai/gpt-oss-120b":
+            # GPT-OSS uses the Responses API, which keeps its private reasoning separate
+            # from the final answer. Never return reasoning content to clients.
+            applied_effort = (
+                "low" if reasoning_effort == "low"
+                else "medium" if reasoning_effort == "medium"
+                else "high"
+            )
+            payload = {
+                "input": [
+                    {"role": item.role, "content": _as_responses_content(item.content)}
+                    for item in messages
+                ],
+                "reasoning": {"effort": applied_effort},
+                "max_output_tokens": max_tokens,
+                "store": False,
+                "stream": False,
+            }
+            api_family = "responses"
+        else:
+            # Qwen is retained for image understanding. xhigh can consume the whole
+            # budget in the hidden reasoning channel, so high/xhigh map to medium here.
+            applied_effort = "low" if reasoning_effort == "low" else "medium"
+            payload = {
+                "messages": [
+                    {"role": item.role, "content": _as_chat_completions_content(item.content)}
+                    for item in messages
+                ],
+                "max_tokens": max_tokens,
+                "temperature": 0.7,
+                "reasoning_effort": applied_effort,
+                "chat_template_kwargs": {
+                    "enable_thinking": True,
+                    "clear_thinking": True,
+                },
+                "store": False,
+                "stream": False,
+            }
+            api_family = "chat_completions"
+
         url = (
             "https://api.cloudflare.com/client/v4/accounts/"
             f"{account_id}/ai/run/{selected_model}"
         )
-        async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
-            response = await client.post(
-                url,
-                headers={
-                    "Authorization": f"Bearer {api_token}",
-                    "Content-Type": "application/json",
-                },
-                json=payload,
-            )
+        try:
+            async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
+                response = await client.post(
+                    url,
+                    headers={
+                        "Authorization": f"Bearer {api_token}",
+                        "Content-Type": "application/json",
+                    },
+                    json=payload,
+                )
+        except httpx.TimeoutException as exc:
+            raise ProviderUnavailable("Cloudflare model request timed out; try a shorter prompt.") from exc
+        except httpx.RequestError as exc:
+            raise ProviderUnavailable("Cloudflare model could not be reached; retry shortly.") from exc
+
         if response.is_error:
             raise ProviderUnavailable(
                 f"Cloudflare Workers AI returned HTTP {response.status_code}: {response.text[:500]}"
             )
-
-        envelope = response.json()
+        try:
+            envelope = response.json()
+        except ValueError as exc:
+            raise ProviderUnavailable("Cloudflare Workers AI returned invalid JSON.") from exc
         data = envelope.get("result", envelope) if isinstance(envelope, dict) else {}
-        choices = data.get("choices", []) if isinstance(data, dict) else []
-        output = ""
-        finish_reason = None
-        if choices and isinstance(choices[0], dict):
-            choice = choices[0]
-            message = choice.get("message", {})
-            if isinstance(message, dict) and isinstance(message.get("content"), str):
-                output = message["content"].strip()
-            finish_reason = choice.get("finish_reason")
+        if not isinstance(data, dict):
+            raise ProviderUnavailable("Cloudflare Workers AI returned an invalid response.")
+
+        if api_family == "responses":
+            output = _extract_responses_text(data)
+            finish_reason = data.get("status")
+        else:
+            choices = data.get("choices", [])
+            output = ""
+            finish_reason = None
+            if choices and isinstance(choices[0], dict):
+                choice = choices[0]
+                message = choice.get("message", {})
+                if isinstance(message, dict) and isinstance(message.get("content"), str):
+                    output = message["content"].strip()
+                finish_reason = choice.get("finish_reason")
+
         if not output:
+            details = data.get("incomplete_details") or data.get("error")
             errors = envelope.get("errors", []) if isinstance(envelope, dict) else []
-            detail = "; ".join(
+            provider_detail = "; ".join(
                 str(item.get("message", "")) for item in errors if isinstance(item, dict)
             )
+            detail = str(details or provider_detail or finish_reason or "no visible answer")
             raise ProviderUnavailable(
-                "Cloudflare Workers AI returned no visible assistant text"
-                + (f": {detail[:400]}" if detail else "")
+                f"Cloudflare Workers AI returned no visible assistant text ({detail[:300]}). "
+                "Try a shorter prompt or a lower reasoning setting."
             )
 
         metadata = {
-            "usage": data.get("usage") if isinstance(data, dict) else None,
+            "usage": data.get("usage"),
             "finish_reason": finish_reason,
-            "request_id": data.get("id") if isinstance(data, dict) else None,
+            "request_id": data.get("id"),
             "transport": "cloudflare_workers_ai_rest",
+            "api_family": api_family,
             "reasoning_effort_requested": reasoning_effort,
-            "reasoning_effort_applied": applied_reasoning_effort,
+            "reasoning_effort_applied": applied_effort,
+            "vision_route": has_images,
         }
         return output, str(data.get("model") or selected_model), metadata
 
