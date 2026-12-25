@@ -114,6 +114,12 @@ class ModelGateway:
             available.append("xai")
         if self.settings.qwen_local_enabled and self.settings.qwen_local_base_url:
             available.append("qwen_local")
+        if (
+            self.settings.jagx_model_enabled
+            and self.settings.jagx_model_base_url
+            and self.settings.jagx_model_api_key
+        ):
+            available.append("jagx_model")
         direct_cloudflare = bool(
             self.settings.cloudflare_account_id and self.settings.cloudflare_api_token
         )
@@ -277,6 +283,67 @@ class ModelGateway:
         if not output:
             raise ProviderUnavailable("qwen_local returned empty visible output")
         return output, str(data.get("model") or model or self.settings.qwen_local_model)
+
+
+    async def _jagx_model(
+        self,
+        messages: list[ChatMessage],
+        model: str | None,
+        max_output_tokens: int,
+    ) -> tuple[str, str]:
+        """Call the privately served JagX-trained checkpoint through an OpenAI-compatible API."""
+        if not (
+            self.settings.jagx_model_enabled
+            and self.settings.jagx_model_base_url
+            and self.settings.jagx_model_api_key
+        ):
+            raise ProviderUnavailable("JagX-owned model endpoint is not fully configured")
+        configured_model = self.settings.jagx_model_id
+        if model and model != configured_model:
+            raise ProviderUnavailable(
+                "JagX model routing is pinned to the configured JagX-owned checkpoint"
+            )
+        payload = {
+            "model": configured_model,
+            "messages": [
+                {"role": item.role, "content": _as_chat_completions_content(item.content)}
+                for item in messages
+            ],
+            "max_tokens": min(max_output_tokens, 8192),
+            "temperature": 0.3,
+            "top_p": 0.9,
+            "stream": False,
+        }
+        async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
+            response = await client.post(
+                f"{self.settings.jagx_model_base_url.rstrip('/')}/chat/completions",
+                headers={
+                    "Authorization": f"Bearer {self.settings.jagx_model_api_key}",
+                    "Content-Type": "application/json",
+                },
+                json=payload,
+            )
+        if response.is_error:
+            raise ProviderUnavailable(
+                f"jagx_model returned HTTP {response.status_code}: {response.text[:500]}"
+            )
+        data = response.json()
+        choices = data.get("choices", [])
+        output = ""
+        if choices and isinstance(choices[0], dict):
+            message = choices[0].get("message", {})
+            if isinstance(message, dict):
+                content = message.get("content")
+                if isinstance(content, str):
+                    output = content.strip()
+                elif isinstance(content, list):
+                    output = "\\n".join(
+                        str(block.get("text", "")) for block in content
+                        if isinstance(block, dict) and isinstance(block.get("text"), str)
+                    ).strip()
+        if not output:
+            raise ProviderUnavailable("JagX-owned model returned empty visible output")
+        return output, str(data.get("model") or configured_model)
 
 
     async def _cloudflare_rest(
@@ -631,18 +698,29 @@ class ModelGateway:
         task_mode: str = "chat",
     ) -> tuple[str, str, str, dict[str, Any]]:
         preferred = provider or self.settings.default_provider
+        has_images = any(
+            isinstance(message.content, list)
+            and any(part.get("type") == "image_url" for part in message.content)
+            for message in messages
+        )
+        if preferred == "jagx_model" and has_images:
+            raise ProviderUnavailable(
+                "The current JagX seed checkpoint is text-only; use a configured vision route for images."
+            )
         available = self.available()
+        if has_images:
+            available = [name for name in available if name != "jagx_model"]
         priorities = {
-            "coding": ["anthropic", "openai", "xai", "cloudflare", "qwen_local"],
-            "engineering": ["anthropic", "openai", "xai", "cloudflare", "qwen_local"],
-            "research": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
-            "data_science": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
-            "product_design": ["anthropic", "openai", "cloudflare", "xai", "qwen_local"],
-            "education": ["cloudflare", "openai", "anthropic", "xai", "qwen_local"],
-            "chat": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
+            "coding": ["jagx_model", "anthropic", "openai", "xai", "cloudflare", "qwen_local"],
+            "engineering": ["jagx_model", "anthropic", "openai", "xai", "cloudflare", "qwen_local"],
+            "research": ["jagx_model", "openai", "anthropic", "xai", "cloudflare", "qwen_local"],
+            "data_science": ["jagx_model", "openai", "anthropic", "xai", "cloudflare", "qwen_local"],
+            "product_design": ["jagx_model", "anthropic", "openai", "cloudflare", "xai", "qwen_local"],
+            "education": ["jagx_model", "cloudflare", "openai", "anthropic", "xai", "qwen_local"],
+            "chat": ["jagx_model", "openai", "anthropic", "xai", "cloudflare", "qwen_local"],
         }
         if task_mode == "agent":
-            if preferred not in {"auto", "cloudflare"}:
+            if preferred not in {"auto", "cloudflare", "jagx_model"}:
                 raise ProviderUnavailable(
                     "Agent planning is routed through Cloudflare Workers AI; choose auto or cloudflare."
                 )
@@ -667,6 +745,15 @@ class ModelGateway:
                     output, resolved_model = await self._anthropic(
                         messages, model, reasoning_effort, max_output_tokens
                     )
+                elif candidate == "jagx_model":
+                    output, resolved_model = await self._jagx_model(
+                        messages, model, max_output_tokens
+                    )
+                    metadata = {
+                        "owned_checkpoint": True,
+                        "transport": "private_openai_compatible_endpoint",
+                        "training_lineage": "JagX scratch-trained checkpoint; see Hub training report",
+                    }
                 elif candidate == "qwen_local":
                     if not self.settings.qwen_local_enabled:
                         raise ProviderUnavailable(
