@@ -720,11 +720,20 @@ class ModelGateway:
             "chat": ["jagx_model", "openai", "anthropic", "xai", "cloudflare", "qwen_local"],
         }
         if task_mode == "agent":
-            if preferred not in {"auto", "cloudflare", "jagx_model"}:
-                raise ProviderUnavailable(
-                    "Agent planning is routed through Cloudflare Workers AI; choose auto or cloudflare."
+            if preferred == "cloudflare":
+                candidates = ["cloudflare"]
+            elif preferred == "jagx_model":
+                candidates = ["jagx_model"]
+            elif preferred == "auto":
+                # Prefer the JagX-owned model when it is configured. Cloudflare remains
+                # available as a temporary tool-capable route until JagX tool use is shipped.
+                candidates = (
+                    ["jagx_model"] if "jagx_model" in available else ["cloudflare"]
                 )
-            candidates = ["cloudflare"]
+            else:
+                raise ProviderUnavailable(
+                    "Agent mode supports auto, jagx_model, or cloudflare providers."
+                )
         elif preferred == "auto":
             ranked = [name for name in priorities.get(task_mode, priorities["chat"]) if name in available]
             candidates = ranked if self.settings.allow_provider_fallback else ranked[:1]
