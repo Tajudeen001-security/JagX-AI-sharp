@@ -73,13 +73,19 @@
 
 No deployment to public roads or safety-critical machinery without qualified engineering teams, regulatory approval, hazard analysis, and independent test evidence.
 
-## Phase 6 — original JagX model research
+## Phase 6 — JagX-owned 10B foundation model and capability family
 
-- Define data governance, licensing, multilingual and Nigerian/African coverage goals.
-- Build curated datasets and evaluation tasks before training.
-- Establish GPU budget, experiment tracking, model registry, and reproducible training.
-- Start with domain-adapted small models and multimodal encoders where useful.
-- Compare against external models on held-out tasks; publish limitations and regressions.
-- Scale training only when evaluation shows a measurable advantage.
+- [ ] Freeze the 10B capability contract in docs/JAGX-10B-CAPABILITY-SPEC.md and convert every capability into held-out evaluation tasks.
+- [ ] Build the licensed, deduplicated, multilingual training corpus with provenance and rights records; exclude private user conversations unless users separately contribute them under an explicit documented policy.
+- [ ] Finalize a roughly 10B-parameter architecture, tokenizer, context strategy, and parameter-count verification.
+- [ ] Implement and benchmark distributed training, mixed precision, parallelism, checkpointing, restart recovery, and experiment tracking.
+- [ ] Complete the small scratch-training smoke test only as a pipeline check; do not treat it as a capability model.
+- [ ] Measure real throughput and cost on target multi-GPU hardware before approving full pretraining.
+- [ ] Pretrain the JagX base model from random initialization. Do not load third-party pretrained model weights.
+- [ ] Run separately measured instruction, reasoning, maths, code, multilingual, tool-use, safety, and preference-optimization stages.
+- [ ] Build the JagX-owned vision, audio perception, speech, video, embedding/retrieval, and media-generation components needed for multimodal capability.
+- [ ] Implement permissioned browser, file, coding sandbox, memory, specialist agents, connectors, and project workspaces.
+- [ ] Test the independent production profile with external foundation-model routes disabled.
+- [ ] Publish benchmark results, data provenance, model limitations, safety results, and rollback instructions before public release.
 
-A model should be called better only for a named task suite, with reproducible results and a disclosed evaluation method.
+A 10B parameter count does not guarantee intelligence or multimodal capability. The model family, tools, training data, and each shipped feature must pass independent evaluation. The compute estimate is documented in training/COMPUTE-BUDGET.md.
