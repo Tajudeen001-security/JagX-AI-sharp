@@ -117,6 +117,16 @@ python -m training.preflight \
 
 This checks the exact parameter count, approved corpus manifest, three-way document counts, tokenizer hash/vocabulary, uint16 stream sizes and complete training token budget. A passing report means only that the data artifacts match; a multi-GPU hardware smoke test, throughput profile, checkpoint/restart validation and independent review are still mandatory.
 
+## First completed zero-cost seed run
+
+On 25 December 2026, the public GitHub Actions CPU workflow completed 80 steps from random initialization, with no pretrained model weights and no Hub upload. It trained an 11,532,288-parameter GPT-2-style seed model in 23.09 seconds using 2,248 JagX-authored training examples and 196 validation examples. The recorded evaluation loss was 1.83046 (validation perplexity 6.23673). This is a smoke-test result on a small synthetic/authored corpus and is not a measure of broad intelligence, production quality or 10B training.
+
+- [Run log and status](https://github.com/Tajudeen001-security/JagX-AI-sharp/actions/runs/51762482364)
+- [Download the 42.8 MB checkpoint artifact](https://github.com/Tajudeen001-security/JagX-AI-sharp/actions/runs/51762482364/artifacts/17839801131)
+- Machine-readable report: [results/2026-12-25-seed-cpu.json](results/2026-12-25-seed-cpu.json)
+
+The GitHub artifact expires on 1 January 2027. Download it before then if you need a local copy. It was not uploaded to the Hugging Face model repository.
+
 ## Run the free Kaggle seed experiment
 
 The importable Kaggle notebook is [JagX-Seed-Free-GPU.ipynb](kaggle/JagX-Seed-Free-GPU.ipynb). It uses Kaggle's free P100 GPU where available, runs a bounded 11.5M-parameter random-initialization smoke test, saves locally, and does not require HF_TOKEN or upload credentials. The notebook has not been executed on a connected Kaggle account yet. This is **not** 10B training and does not produce a production assistant.
