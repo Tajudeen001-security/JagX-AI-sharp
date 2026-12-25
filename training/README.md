@@ -35,6 +35,8 @@ python training/evaluate_seed.py --model-path /path/to/jagx-checkpoint --output 
 
 A result marked `not_ready` must not be used for production inference. Even a higher score only moves the checkpoint to human review; it does not automatically approve release.
 
+See [COMPUTE-BUDGET.md](COMPUTE-BUDGET.md) for the first T4 experiment's time limit, cost ceiling, minimum HF credit top-up, and a separate illustrative compute estimate for the later 2B model.
+
 ## Scale-up gates
 
 1. Verify the complete scratch-training path and held-out loss.
