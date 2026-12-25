@@ -186,7 +186,7 @@ async def chat(payload: ChatRequest) -> ChatResponse:
 
 @app.post("/v1/vision/analyze", response_model=ChatResponse)
 async def analyze_image(
-    file: UploadFile = File(...),  # noqa: B008  # noqa: B008
+    file: UploadFile = File(...),  # noqa: B008
     question: str = Form(default="Describe this image carefully. Separate what is visible from what is uncertain."),
     provider: str | None = Form(default=None),
 ) -> ChatResponse:
