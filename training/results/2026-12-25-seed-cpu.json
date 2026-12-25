@@ -1,0 +1,49 @@
+{
+  "experiment_id": "jagx-seed-cpu-2026-12-25-run-2",
+  "status": "completed",
+  "run_url": "https://github.com/Tajudeen001-security/JagX-AI-sharp/actions/runs/51762482364",
+  "run_id": 51762482364,
+  "artifact_name": "jagx-seed-model-cpu-2",
+  "artifact_id": 17839801131,
+  "artifact_url": "https://github.com/Tajudeen001-security/JagX-AI-sharp/actions/runs/51762482364/artifacts/17839801131",
+  "artifact_bytes": 42806994,
+  "artifact_expires_at": "2027-01-01T09:25:39Z",
+  "model": "jagwax/JagX-Seed-Model",
+  "training_method": "causal language modelling from random initialization",
+  "pretrained_checkpoint_loaded": false,
+  "external_training_text": false,
+  "architecture": {
+    "family": "GPT-2-style decoder",
+    "layers": 6,
+    "hidden_size": 384,
+    "attention_heads": 6,
+    "parameter_count": 11532288,
+    "tokenizer_vocab": 2048,
+    "sequence_length": 256
+  },
+  "dataset": {
+    "source": "JagX-authored seed curriculum",
+    "train_examples": 2248,
+    "validation_examples": 196,
+    "private_user_content_used": false
+  },
+  "training": {
+    "accelerator": "CPU (x86_64)",
+    "completed_steps": 80,
+    "elapsed_seconds": 23.09,
+    "eval_loss": 1.8304555416107178,
+    "validation_perplexity": 6.236727100214745
+  },
+  "limitations": [
+    "This is an experimental 11.5M-parameter seed model, not JagX-10B.",
+    "The small authored seed curriculum is not representative of a broad general-purpose corpus and is expected to overfit.",
+    "Perplexity on this small validation split is only a pipeline diagnostic and is not comparable to established language-model benchmarks.",
+    "Text-only; no vision, audio, video, agent tools, web research or robotics.",
+    "Requires larger source-reviewed datasets, held-out evaluations, safety testing and human review."
+  ],
+  "hub_upload": "not performed; the run saved a temporary GitHub Actions artifact only",
+  "spending": {
+    "gpu_cost": 0,
+    "billing_path": "standard GitHub-hosted runner on public repository"
+  }
+}
