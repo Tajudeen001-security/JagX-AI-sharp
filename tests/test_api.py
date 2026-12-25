@@ -1,6 +1,7 @@
 from fastapi.testclient import TestClient
 
 from jagx_sharp.main import app
+from jagx_sharp.schemas import ChatMessage, ChatRequest
 
 client = TestClient(app)
 
@@ -101,3 +102,8 @@ def test_image_sanitizer_rejects_declared_format_mismatch():
     with pytest.raises(HTTPException) as exc:
         _sanitize_image_bytes(buffer.getvalue(), "image/jpeg")
     assert exc.value.status_code == 400
+
+
+def test_chat_requests_default_to_high_reasoning():
+    request = ChatRequest(messages=[ChatMessage(role="user", content="Check this answer carefully.")])
+    assert request.reasoning_effort == "high"
