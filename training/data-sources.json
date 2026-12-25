@@ -1,0 +1,47 @@
+{
+  "schema_version": 1,
+  "policy": {
+    "allowed_licenses": [
+      "custom-jagx",
+      "cc0-1.0",
+      "cc-by-4.0",
+      "mit",
+      "apache-2.0",
+      "bsd-2-clause",
+      "bsd-3-clause",
+      "public-domain"
+    ],
+    "notes": "The allowlist is a project gate, not legal advice. Verify each dataset and underlying work license, attribution duties, commercial rights, privacy, consent and applicable law before admitting a source."
+  },
+  "sources": [
+    {
+      "source_id": "jagx-original",
+      "license": "custom-jagx",
+      "rights_status": "project-authored",
+      "status": "approved",
+      "description": "Material specifically authored for JagX training and reviewed for inclusion. Must not include private user conversations or third-party copied content."
+    }
+  ],
+  "pending_source_candidates": [
+    {
+      "source_id": "candidate-wikipedia",
+      "status": "pending",
+      "reason": "Review current Wikimedia dataset terms, individual work licensing, attribution and share-alike requirements before ingestion."
+    },
+    {
+      "source_id": "candidate-code-repositories",
+      "status": "pending",
+      "reason": "Review each repository's license and source files; do not assume a repository-level license covers every artifact."
+    },
+    {
+      "source_id": "candidate-african-language-corpora",
+      "status": "pending",
+      "reason": "Verify collection consent, language variety, speaker rights, license and suitability before ingestion."
+    },
+    {
+      "source_id": "candidate-scientific-publications",
+      "status": "pending",
+      "reason": "Verify per-publication open-access license and figure/table rights."
+    }
+  ]
+}
