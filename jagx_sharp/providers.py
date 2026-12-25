@@ -759,9 +759,12 @@ class ModelGateway:
                         messages, model, max_output_tokens
                     )
                     metadata = {
-                        "owned_checkpoint": True,
+                        "owned_model_endpoint": True,
                         "transport": "private_openai_compatible_endpoint",
-                        "training_lineage": "JagX scratch-trained checkpoint; see Hub training report",
+                        "checkpoint_lineage": (
+                            "configured as a JagX-owned endpoint; verify the Hub training report "
+                            "before enabling production traffic"
+                        ),
                     }
                 elif candidate == "qwen_local":
                     if not self.settings.qwen_local_enabled:
