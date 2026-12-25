@@ -121,6 +121,8 @@ def test_capabilities_advertise_only_the_allowlisted_agent_tools(monkeypatch):
     assert features["agent_tools"] == ["calculator", "project_plan", "get_capabilities"]
     assert features["agent_execution_scope"] == "calculator-and-non-executing-project-plan-only"
     assert response.json()["model_routes"] == {
+        "jagx_owned_text": None,
         "cloudflare_text": main.settings.cloudflare_ai_model,
         "cloudflare_vision": main.settings.cloudflare_vision_model,
     }
+    assert response.json()["features"]["jagx_owned_text_model"] is False
