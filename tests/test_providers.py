@@ -451,7 +451,7 @@ async def test_cloudflare_rejects_model_override_and_oversized_image_before_netw
             model="some-other-model",
         )
 
-    oversized_url = "data:image/png;base64," + ("A" * 7_100_000)
+    oversized_url = "data:image/png;base64," + ("A" * 7_000_000)
     message = ChatMessage(
         role="user",
         content=[{"type": "image_url", "image_url": {"url": oversized_url}}],
