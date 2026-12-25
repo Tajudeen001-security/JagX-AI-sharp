@@ -77,7 +77,7 @@ python -m training.pack_tokens \
   --output-dir artifacts/jagx-token-streams
 ~~~
 
-This produces memory-mappable uint32 train/validation/test streams plus a manifest containing exact token counts and tokenizer hash. The trainer rejects streams packed with a different tokenizer.
+This produces memory-mappable little-endian uint16 train/validation/test streams plus a manifest containing exact token counts and tokenizer hash. Since the vocabulary has 65,536 entries, IDs 0–65,535 fit in 16 bits, halving storage and disk bandwidth compared with uint32. The trainer rejects streams packed with a different tokenizer.
 
 ## Distributed 10B pretraining
 
@@ -110,6 +110,23 @@ torchrun --standalone --nnodes=1 --nproc_per_node=8 \
 Provide `HF_TOKEN` through the execution environment's secret manager, never as a command-line literal or committed file. The script checks that the token exists before starting an upload-enabled run. It also checks GPU count, BF16 support, parameter count, tokenizer hash, split files and available training tokens. It refuses to silently repeat a dataset; `--allow-repeat-data` exists only for explicitly justified experiments and should not be used for final pretraining.
 
 This is an experimental FSDP trainer, not yet validated on a real multi-GPU cluster. Confirm Transformers/Accelerate versions, FSDP behavior, SDPA kernel selection, memory, throughput and restart/save/load on a funded cluster using the short smoke run before a long pretraining job.
+
+### Persistent checkpoints across separate HF Jobs
+
+A private Hugging Face bucket has been created for checkpoint persistence: [JagX-10B-Training-Checkpoints](https://huggingface.co/buckets/jagwax/JagX-10B-Training-Checkpoints). It is currently empty.
+
+Mount that bucket read-write in each training Job at `/training-outputs`, then use a stable run directory, for example:
+
+~~~bash
+--output-dir /training-outputs/jagx-10b-run
+~~~
+
+When a Job reaches its time limit or is preempted, the next Job should mount the same bucket, use the same config/tokenizer/data, and add `--resume-latest`. The trainer finds the greatest `checkpoint-{step}` directory and resumes optimizer/scheduler state, not just model weights. Keep `max_steps` set to the total target step count; do not change the architecture, tokenizer or training data between resumed attempts without creating a new run.
+
+Example Job volume:
+`hf://buckets/jagwax/JagX-10B-Training-Checkpoints:/training-outputs`
+
+Hugging Face Jobs support mounted read-write buckets and per-job timeouts; a checkpoint bucket is the documented pattern for long-running training jobs. The actual free-account storage allowance is only 100 GB private storage. The 202.676B-token training stream alone requires about 405.4 GB as uint16, before validation/test streams, raw data and checkpoints. Therefore the current Free account cannot hold the complete corpus privately. Secure a storage grant/partner bucket or an approved storage budget before uploading large shards. The bucket being created does not mean that capacity has been funded.
 
 ## Post-training and JagX capabilities
 
