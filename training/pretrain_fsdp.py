@@ -250,6 +250,8 @@ def main() -> int:
     validation_metrics = trainer.evaluate()
     test_metrics = trainer.evaluate(eval_dataset=test_dataset, metric_key_prefix="test")
 
+    # Restore the inference cache setting before exporting the checkpoint.
+    trainer.model.config.use_cache = True
     final_dir = args.output_dir / "final"
     trainer.save_model(str(final_dir))
     if trainer.is_world_process_zero():
@@ -273,20 +275,61 @@ def main() -> int:
             "validation_metrics": validation_metrics,
             "test_metrics": test_metrics,
             "release_status": "requires_independent_evaluation_and_human_review",
+            "torch_version": torch.__version__,
         }
+        status = {
+            "model_id": "jagwax/JagX-10B-Base",
+            "status": "trained_pending_independent_evaluation",
+            "parameter_count": actual_parameters,
+            "training_method": "random_initialization",
+            "pretrained_checkpoint_loaded": False,
+            "training_started": True,
+            "training_completed": True,
+            "weights_uploaded": False,
+            "production_ready": False,
+            "training_report": "training_report.json",
+        }
+        model_card = (
+            "# JagX 10B Base\\n\\n"
+            "**BY JAGX & JRILICENSE**\\n\\n"
+            "A JagX base-model checkpoint trained from random initialization. "
+            "This checkpoint is pending independent evaluation and is not approved for production.\\n\\n"
+            f"- Parameters: {actual_parameters:,}\\n"
+            f"- Training steps: {max_steps:,}\\n"
+            f"- Distributed world size: {world_size}\\n"
+            "- Third-party pretrained weights loaded: no\\n"
+            "- Production-ready: no\\n\\n"
+            "Review training_report.json and repeat held-out, safety and human evaluations "
+            "before any deployment. The model does not provide vision, audio, video or robot "
+            "actuation by itself; those require separately evaluated JagX components.\\n"
+        )
         (final_dir / "training_report.json").write_text(
             json.dumps(report, indent=2, default=str), encoding="utf-8"
         )
+        status_path = final_dir / "training_status.json"
+        status_path.write_text(json.dumps(status, indent=2), encoding="utf-8")
+        (final_dir / "README.md").write_text(model_card, encoding="utf-8")
+
         if args.hub_model_repo:
             from huggingface_hub import HfApi
 
-            HfApi(token=os.environ["HF_TOKEN"]).upload_folder(
+            api = HfApi(token=os.environ["HF_TOKEN"])
+            api.upload_folder(
                 repo_id=args.hub_model_repo,
                 repo_type="model",
                 folder_path=str(final_dir),
                 commit_message="Upload JagX 10B from-scratch training checkpoint",
             )
-        print(json.dumps(report, indent=2, default=str), flush=True)
+            status["weights_uploaded"] = True
+            status_path.write_text(json.dumps(status, indent=2), encoding="utf-8")
+            api.upload_file(
+                repo_id=args.hub_model_repo,
+                repo_type="model",
+                path_or_fileobj=str(status_path),
+                path_in_repo="training_status.json",
+                commit_message="Mark JagX 10B checkpoint uploaded for evaluation",
+            )
+        print(json.dumps({"report": report, "status": status}, indent=2, default=str), flush=True)
     return 0
 
 
