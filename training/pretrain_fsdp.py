@@ -218,6 +218,7 @@ def main() -> int:
         gradient_checkpointing_kwargs={"use_reentrant": False},
         bf16=True,
         bf16_full_eval=True,
+        prediction_loss_only=True,
         tf32=True,
         fsdp="full_shard auto_wrap",
         fsdp_config={
