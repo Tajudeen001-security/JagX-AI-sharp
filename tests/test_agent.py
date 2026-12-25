@@ -3,7 +3,6 @@ import pytest
 from jagx_sharp.agent import Agent
 from jagx_sharp.config import Settings
 from jagx_sharp.providers import ProviderUnavailable
-from jagx_sharp.providers import ProviderUnavailable
 from jagx_sharp.schemas import ChatMessage, ChatRequest
 
 
