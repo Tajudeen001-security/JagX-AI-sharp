@@ -335,6 +335,7 @@ async def test_cloudflare_direct_text_uses_gpt_oss_responses_api(monkeypatch):
     assert model == "@cf/openai/gpt-oss-120b"
     assert metadata["transport"] == "cloudflare_workers_ai_rest"
     assert metadata["api_family"] == "responses"
+    assert metadata["response_complete"] is True
     assert metadata["vision_route"] is False
     assert metadata["reasoning_effort_requested"] == "high"
     assert metadata["reasoning_effort_applied"] == "medium"
@@ -350,6 +351,39 @@ async def test_cloudflare_direct_text_uses_gpt_oss_responses_api(monkeypatch):
     assert sent["json"]["reasoning"] == {"effort": "medium"}
     assert sent["json"]["max_output_tokens"] == 8192
     assert sent["json"]["store"] is False
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_rejects_incomplete_gpt_oss_output(monkeypatch):
+    class IncompleteResponse(FakeResponse):
+        def json(self):
+            return {
+                "success": True,
+                "result": {
+                    "model": "@cf/openai/gpt-oss-120b",
+                    "status": "incomplete",
+                    "incomplete_details": {"reason": "max_output_tokens"},
+                    "output_text": "This is only a partial answer",
+                },
+                "errors": [],
+            }
+
+    class IncompleteClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            return IncompleteResponse()
+
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", IncompleteClient)
+    settings = Settings(_env_file=None)
+    settings.cloudflare_account_id = "test-account-id"
+    settings.cloudflare_api_token = "test-workers-ai-token"
+
+    with pytest.raises(ProviderUnavailable, match="incomplete or truncated response"):
+        await ModelGateway(settings).complete(
+            messages=[ChatMessage(role="user", content="Write a very long answer.")],
+            provider="cloudflare",
+            reasoning_effort="high",
+            max_output_tokens=2048,
+        )
 
 
 @pytest.mark.asyncio
@@ -398,6 +432,7 @@ async def test_cloudflare_image_requests_use_qwen_vision_route(monkeypatch):
     assert provider == "cloudflare"
     assert model == "@cf/qwen/qwen3.8-27b"
     assert metadata["api_family"] == "chat_completions"
+    assert metadata["response_complete"] is True
     assert metadata["vision_route"] is True
     assert metadata["reasoning_effort_applied"] == "medium"
     sent = VisionClient.requests[0]
