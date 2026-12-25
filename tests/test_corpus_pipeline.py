@@ -73,7 +73,7 @@ def test_corpus_split_leakage_fails_atomically(tmp_path: Path):
     }), encoding="utf-8")
     input_path = tmp_path / "input.jsonl"
     rows = [row("same-doc", "train"), row("same-doc", "validation"), row("heldout", "test")]
-    input_path.write_text("".join(json.dumps(item) + "\\n" for item in rows), encoding="utf-8")
+    input_path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
     output = tmp_path / "accepted.jsonl"
     report = prepare_corpus(input_path, output, tmp_path / "manifest.json", registry_path)
     assert report["ready_for_training"] is False
@@ -89,7 +89,7 @@ def test_corpus_requires_all_three_splits(tmp_path: Path):
     }), encoding="utf-8")
     input_path = tmp_path / "input.jsonl"
     rows = [row("train-doc", "train"), row("valid-doc", "validation")]
-    input_path.write_text("".join(json.dumps(item) + "\\n" for item in rows), encoding="utf-8")
+    input_path.write_text("".join(json.dumps(item) + "\n" for item in rows), encoding="utf-8")
     report = prepare_corpus(input_path, tmp_path / "accepted.jsonl", tmp_path / "manifest.json", registry_path)
     assert report["ready_for_training"] is False
 
