@@ -377,11 +377,7 @@ class ModelGateway:
     ) -> tuple[str, str, dict[str, Any]]:
         """Prefer direct Workers AI REST; retain the optional protected Worker bridge."""
         if self.settings.cloudflare_account_id and self.settings.cloudflare_api_token:
-            if agent_mode:
-                raise ProviderUnavailable(
-                    "Agent tool execution requires the optional JagX Worker bridge. "
-                    "Direct Workers AI inference is available for chat and specialist modes."
-                )
+            # In agent mode the model may plan, but the direct REST adapter does not execute tools.
             return await self._cloudflare_rest(
                 messages, model, reasoning_effort, max_output_tokens
             )
@@ -470,13 +466,9 @@ class ModelGateway:
             "chat": ["openai", "anthropic", "xai", "cloudflare", "qwen_local"],
         }
         if task_mode == "agent":
-            worker_tools_enabled = bool(
-                self.settings.cloudflare_ai_base_url and self.settings.cloudflare_ai_api_key
-            )
-            if preferred not in {"auto", "cloudflare"} or not worker_tools_enabled:
+            if preferred not in {"auto", "cloudflare"}:
                 raise ProviderUnavailable(
-                    "Bounded agent tools are not configured. Use coding or engineering mode "
-                    "for a detailed plan; direct Cloudflare inference does not execute tools."
+                    "Agent planning is routed through Cloudflare Workers AI; choose auto or cloudflare."
                 )
             candidates = ["cloudflare"]
         elif preferred == "auto":
