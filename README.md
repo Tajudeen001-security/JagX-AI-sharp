@@ -116,6 +116,7 @@ This project can support civilian autonomy research, accessibility, industrial i
 See:
 - Advanced capabilities and embodied AI: docs/ADVANCED-CAPABILITIES-AND-EMBODIED-AI.md
 - Compute access and research funding: docs/COMPUTE-ACCESS-PLAN.md
+- Compute sponsor brief: docs/COMPUTE-SPONSOR-PACKET.md
 - Architecture: docs/ARCHITECTURE.md
 - Safety boundaries: docs/SAFETY-BOUNDARIES.md
 - Frontier capability review (24 December 2026): docs/FRONTIER-REVIEW-2026-12-24.md
