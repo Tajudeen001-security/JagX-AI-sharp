@@ -129,7 +129,7 @@ The GitHub artifact expires on 1 January 2027. Download it before then if you ne
 
 ## Run the free Kaggle seed experiment
 
-The importable Kaggle notebook is [JagX-Seed-Free-GPU.ipynb](kaggle/JagX-Seed-Free-GPU.ipynb). It uses Kaggle's free P100 GPU where available, runs a bounded 11.5M-parameter random-initialization smoke test, saves locally, and does not require HF_TOKEN or upload credentials. The notebook has not been executed on a connected Kaggle account yet. This is **not** 10B training and does not produce a production assistant. To connect its source and send run reports back to the GitHub repository for ChatGPT inspection, follow [Kaggle-to-ChatGPT connection guide](../docs/KAGGLE-CHATGPT-CONNECTION.md).
+The importable Kaggle notebook is [JagX-Seed-Kaggle-GPU.ipynb](kaggle/JagX-Seed-Kaggle-GPU.ipynb). It uses Kaggle's free P100 GPU where available, runs a bounded 11.5M-parameter random-initialization smoke test, saves locally, and does not require HF_TOKEN or upload credentials. The notebook has not been executed on a connected Kaggle account yet. This is **not** 10B training and does not produce a production assistant. To connect its source and send run reports back to the GitHub repository for ChatGPT inspection, follow [Kaggle-to-ChatGPT connection guide](../docs/KAGGLE-CHATGPT-CONNECTION.md).
 
 See [Zero-Budget Compute Access](../docs/ZERO-BUDGET-COMPUTE-ACCESS.md) and the [Research Compute Concept Note](../docs/RESEARCH-COMPUTE-CONCEPT-NOTE.md) for Kaggle, AISCA, AI Fund, AWS and Google research routes.
 
