@@ -5,7 +5,7 @@
 - [x] Public repo and technical structure.
 - [x] Provider gateway for OpenAI, Anthropic, and xAI.
 - [x] Text and image input.
-- [x] Optional web research with source URLs.
+- [x] Optional web research connector with source URLs (production search is inactive until `TAVILY_API_KEY` is configured).
 - [x] Engineering mode and proposal-only robotics API.
 - [x] Upload validation, metadata stripping, API key middleware, docs, and starter tests.
 - [x] Initial cross-provider benchmark tasks, rubrics, and result runner.
@@ -13,11 +13,22 @@
 - [x] Cloudflare Workers AI provider adapter for JagX app backends.
 - [x] Task-aware `auto` provider routing with explicit fallback controls.
 - [x] Optional same-model answer verification pass for higher-assurance responses.
-- [x] Bounded Cloudflare tool-agent mode (calculator, project-plan generator, and capability lookup) through the Python API.
-- [x] Deploy Cloudflare Worker API with Qwen vision model, bounded tools and per-IP rate limiting (secret configuration still required).
-- [ ] Run an installed-environment test and fix any integration issues.
-- [x] Add rate limits, structured logs, tracing, and deployment configuration.
+- [ ] Enable bounded Cloudflare tool-agent execution through the Python API; direct REST currently provides plan-only agent responses.
+- [ ] Complete and verify the optional legacy Cloudflare Worker secret bridge; the direct REST text/vision routes are the active production path.
+- [x] Run an installed-environment test suite, lint checks, and Python compilation.
+- [x] Add deployment configuration, API authentication, and upload validation.
+- [ ] Add distributed API rate limits and structured request tracing for the Vercel backend.
 - [ ] Add independent cross-model review with explicit data-sharing consent and separate cost budgets.
+
+## Current production status
+
+- Text and coding requests use Cloudflare GPT-OSS 120B through the Responses API.
+- Image-bearing requests route to Cloudflare Qwen 3.8 27B; a live image-colour check passed.
+- The API rejects incomplete/truncated outputs instead of treating them as finished answers.
+- Requested high/xhigh reasoning is currently mapped to medium for reliable completion on the selected models; the applied level is returned in response metadata.
+- Research requests return unavailable until a server-side retrieval key is configured.
+- Agent mode is planning-only until the optional Worker tool bridge is safely configured.
+- Native audio/video, browser or mouse control, and direct device/robot actuation are not implemented.
 
 ## Phase 1 — useful daily assistant
 
