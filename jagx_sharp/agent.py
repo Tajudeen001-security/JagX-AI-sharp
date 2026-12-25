@@ -6,7 +6,6 @@ from jagx_sharp.providers import ModelGateway, ProviderUnavailable
 from jagx_sharp.research import search_web
 from jagx_sharp.schemas import ChatMessage, ChatRequest
 
-
 MODE_INSTRUCTIONS = {
     "chat": (
         "Be a dependable general assistant. Answer the exact question first, then add the detail "
