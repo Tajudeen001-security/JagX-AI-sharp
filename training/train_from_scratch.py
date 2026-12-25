@@ -325,7 +325,7 @@ def main():
         "completed_steps": int(trainer.state.global_step),
         "evaluation": evaluation,
         "validation_perplexity": perplexity,
-        "gpu": torch.cuda.get_device_name(0),
+        "gpu": accelerator_name,
         "elapsed_seconds": round(time.time() - started, 2),
         "limitations": [
             "experimental seed model, not production-ready",
