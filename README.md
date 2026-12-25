@@ -119,6 +119,9 @@ See:
 - Compute sponsor brief: docs/COMPUTE-SPONSOR-PACKET.md
 - Training dataset sourcing and rights review: training/DATASET-SOURCING-PLAN.md
 - Hugging Face Jobs runbook: training/HF-JOBS-RUNBOOK.md
+- Zero-budget compute access plan: docs/ZERO-BUDGET-COMPUTE-ACCESS.md
+- Research compute concept note: docs/RESEARCH-COMPUTE-CONCEPT-NOTE.md
+- Free Kaggle GPU notebook: training/kaggle/JagX-Seed-Free-GPU.ipynb
 - Architecture: docs/ARCHITECTURE.md
 - Safety boundaries: docs/SAFETY-BOUNDARIES.md
 - Frontier capability review (24 December 2026): docs/FRONTIER-REVIEW-2026-12-24.md
