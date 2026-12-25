@@ -12,7 +12,6 @@ import operator
 from decimal import Decimal, DecimalException, localcontext
 from typing import Any
 
-
 MAX_EXPRESSION_LENGTH = 200
 MAX_AST_NODES = 50
 MAX_AST_DEPTH = 16
@@ -23,7 +22,7 @@ MAX_AGENT_ROUNDS = 4
 
 def _decimal(value: ast.Constant) -> Decimal:
     if isinstance(value.value, bool) or not isinstance(value.value, (int, float)):
-        raise ValueError("Only numeric literals are allowed.")
+        raise TypeError("Only numeric literals are allowed.")
     if isinstance(value.value, float):
         return Decimal(str(value.value))
     return Decimal(value.value)
