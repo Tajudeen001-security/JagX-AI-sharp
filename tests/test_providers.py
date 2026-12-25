@@ -447,7 +447,7 @@ async def test_cloudflare_rejects_incomplete_gpt_oss_output(monkeypatch):
     settings.cloudflare_account_id = "test-account-id"
     settings.cloudflare_api_token = "test-workers-ai-token"
 
-    with pytest.raises(ProviderUnavailable, match="incomplete or truncated response"):
+    with pytest.raises(ProviderUnavailable, match="could not produce a complete visible answer"):
         await ModelGateway(settings).complete(
             messages=[ChatMessage(role="user", content="Write a very long answer.")],
             provider="cloudflare",
