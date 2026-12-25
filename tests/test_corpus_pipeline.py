@@ -179,21 +179,22 @@ def test_hf_dataset_ingestion_requires_exact_repository_and_license(tmp_path: Pa
             "source_id": "approved",
             "repository": "owner/dataset",
             "license": "cc-by-4.0",
+            "approved_revisions": ["a" * 40],
             "status": "approved",
         }],
     }), encoding="utf-8")
-    require_source(registry_path, "approved", "cc-by-4.0", "owner/dataset")
+    require_source(registry_path, "approved", "cc-by-4.0", "owner/dataset", "a" * 40)
     with pytest.raises(ValueError, match="license does not match"):
-        require_source(registry_path, "approved", "mit", "owner/dataset")
+        require_source(registry_path, "approved", "mit", "owner/dataset", "a" * 40)
     with pytest.raises(ValueError, match="repository does not match"):
-        require_source(registry_path, "approved", "cc-by-4.0", "owner/other")
+        require_source(registry_path, "approved", "cc-by-4.0", "owner/other", "a" * 40)
 
 
-def test_hf_ingestion_document_ids_are_revision_pinned():
+def test_hf_ingestion_document_ids_are_revision_pinned_and_split_independent():
     row_data = {"id": "doc-123"}
-    first = stable_document_id("source", "a" * 40, "yor", "train", row_data, "text")
-    repeat = stable_document_id("source", "a" * 40, "yor", "train", row_data, "text")
-    changed = stable_document_id("source", "b" * 40, "yor", "train", row_data, "text")
+    first = stable_document_id("source", "a" * 40, "yor", row_data, "text")
+    repeat = stable_document_id("source", "a" * 40, "yor", row_data, "text")
+    changed = stable_document_id("source", "b" * 40, "yor", row_data, "text")
     assert first == repeat
     assert first != changed
 
