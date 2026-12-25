@@ -52,7 +52,7 @@ def quarantine_metadata(
         "domain": domain,
         "split": split,
         "reviewed": False,
-        "rights_confirmed": True,
+        "rights_confirmed": False,
         "privacy_reviewed": False,
         "contains_personal_data": None,
         "contains_secrets": None,
