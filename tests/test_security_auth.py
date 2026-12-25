@@ -2,7 +2,7 @@
 
 from fastapi.testclient import TestClient
 
-import jagx_sharp.main as main
+from jagx_sharp import main
 
 
 def test_protected_api_requires_server_api_key(monkeypatch):
