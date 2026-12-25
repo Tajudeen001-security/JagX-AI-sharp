@@ -316,11 +316,9 @@ class ModelGateway:
         if selected_model == "@cf/openai/gpt-oss-120b":
             # GPT-OSS uses the Responses API, which keeps its private reasoning separate
             # from the final answer. Never return reasoning content to clients.
-            applied_effort = (
-                "low" if reasoning_effort == "low"
-                else "medium" if reasoning_effort == "medium"
-                else "high"
-            )
+            # High reasoning exhausted the output budget in live coding checks.
+            # Medium is the strongest setting currently verified to return complete text.
+            applied_effort = "low" if reasoning_effort == "low" else "medium"
             payload = {
                 "input": [
                     {"role": item.role, "content": _as_responses_content(item.content)}
