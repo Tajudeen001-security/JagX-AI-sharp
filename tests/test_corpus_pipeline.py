@@ -9,8 +9,8 @@ import pytest
 from training.count_parameters import count_parameters
 from training.estimate_compute import estimate
 from training.ingest_hf_text import quarantine_metadata, require_source, stable_document_id
-from training.preflight import check_training_artifacts
 from training.pack_tokens import pack_corpus
+from training.preflight import check_training_artifacts
 from training.prepare_corpus import prepare_corpus, validate_record
 
 
