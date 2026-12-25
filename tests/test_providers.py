@@ -332,7 +332,7 @@ async def test_cloudflare_agent_executes_only_allowlisted_calculator_tool(monkey
 
     class ToolAgentClient(FakeAsyncClient):
         requests: ClassVar[list[dict[str, Any]]] = []
-        responses = [ToolCallResponse(), FinalAgentResponse()]
+        responses: ClassVar[list[FakeResponse]] = [ToolCallResponse(), FinalAgentResponse()]
 
         async def post(self, url, headers=None, json=None):
             self.__class__.requests.append({"url": url, "headers": headers, "json": json})
