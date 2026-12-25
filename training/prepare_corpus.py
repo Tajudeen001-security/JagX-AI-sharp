@@ -35,14 +35,14 @@ def load_source_registry(path: Path) -> tuple[dict[str, dict[str, Any]], set[str
     policy = registry.get("policy")
     sources = registry.get("sources")
     if not isinstance(policy, dict) or not isinstance(sources, list):
-        raise ValueError("source registry must contain policy and sources")
+        raise TypeError("source registry must contain policy and sources")
     allowed = policy.get("allowed_licenses")
     if not isinstance(allowed, list) or not all(isinstance(x, str) for x in allowed):
         raise ValueError("source registry policy.allowed_licenses must be a string list")
     indexed: dict[str, dict[str, Any]] = {}
     for source in sources:
         if not isinstance(source, dict):
-            raise ValueError("each source registry entry must be an object")
+            raise TypeError("each source registry entry must be an object")
         source_id = source.get("source_id")
         if not isinstance(source_id, str) or not source_id.strip():
             raise ValueError("source registry entry is missing source_id")
@@ -59,7 +59,7 @@ def validate_record(
     allowed_licenses: set[str],
 ) -> dict[str, Any]:
     if not isinstance(record, dict):
-        raise ValueError(f"line {line_number}: each JSONL row must be an object")
+        raise TypeError(f"line {line_number}: each JSONL row must be an object")
     text = record.get("text")
     metadata = record.get("metadata")
     if not isinstance(text, str) or len(text.strip()) < 40:
@@ -84,7 +84,7 @@ def validate_record(
     license_value = metadata["license"]
     registry_license_value = source.get("license")
     if not isinstance(license_value, str) or not isinstance(registry_license_value, str):
-        raise ValueError(f"line {line_number}: source and record license identifiers must be strings")
+        raise TypeError(f"line {line_number}: source and record license identifiers must be strings")
     license_id = license_value.strip().lower()
     registry_license = registry_license_value.strip().lower()
     if not license_id or license_id != registry_license:
