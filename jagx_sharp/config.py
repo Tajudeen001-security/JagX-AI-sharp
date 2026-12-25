@@ -42,6 +42,12 @@ class Settings(BaseSettings):
     qwen_local_api_key: str = Field(default="EMPTY", validation_alias="JAGX_QWEN_LOCAL_API_KEY")
     qwen_local_model: str = Field(default="Qwen/Qwen4-35B-A3B", validation_alias="JAGX_QWEN_LOCAL_MODEL")
 
+    # JagX-owned checkpoint served behind a private OpenAI-compatible inference endpoint.
+    jagx_model_enabled: bool = Field(default=False, validation_alias="JAGX_OWN_MODEL_ENABLED")
+    jagx_model_base_url: str = Field(default="", validation_alias="JAGX_OWN_MODEL_BASE_URL")
+    jagx_model_api_key: str = Field(default="", validation_alias="JAGX_OWN_MODEL_API_KEY")
+    jagx_model_id: str = Field(default="jagwax/JagX-Seed-Model", validation_alias="JAGX_OWN_MODEL_ID")
+
     cloudflare_account_id: str = Field(default="", validation_alias="CLOUDFLARE_ACCOUNT_ID")
     cloudflare_api_token: str = Field(default="", validation_alias="CLOUDFLARE_API_TOKEN")
     cloudflare_ai_model: str = Field(
@@ -66,8 +72,8 @@ class Settings(BaseSettings):
     @classmethod
     def validate_provider(cls, value: str) -> str:
         value = value.strip().lower()
-        if value not in {"auto", "openai", "anthropic", "xai", "qwen_local", "cloudflare"}:
-            raise ValueError("default_provider must be auto, openai, anthropic, xai, qwen_local, or cloudflare")
+        if value not in {"auto", "jagx_model", "openai", "anthropic", "xai", "qwen_local", "cloudflare"}:
+            raise ValueError("default_provider must be auto, jagx_model, openai, anthropic, xai, qwen_local, or cloudflare")
         return value
 
     @field_validator("max_upload_mb")
