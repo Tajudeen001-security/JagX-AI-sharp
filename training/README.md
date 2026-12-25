@@ -172,4 +172,4 @@ After base pretraining, run separate measured stages for instruction following, 
 
 Tool execution and physical robot control must stay behind deterministic authorization and safety layers. The model is never the sole controller for vehicles, robots or industrial machinery.
 
-See [COMPUTE-BUDGET.md](COMPUTE-BUDGET.md) and [../docs/COMPUTE-ACCESS-PLAN.md](../docs/COMPUTE-ACCESS-PLAN.md) before reserving hardware.
+See [COMPUTE-BUDGET.md](COMPUTE-BUDGET.md) and [../docs/COMPUTE-ACCESS-PLAN.md](../docs/COMPUTE-ACCESS-PLAN.md) before reserving hardware. The exact volume layout, distributed smoke test, and checkpoint-resume commands are in [HF-JOBS-RUNBOOK.md](HF-JOBS-RUNBOOK.md).
