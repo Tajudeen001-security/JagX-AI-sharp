@@ -302,11 +302,14 @@ class ModelGateway:
                     continue
                 image = part.get("image_url", {})
                 image_url = image.get("url") if isinstance(image, dict) else None
-                if isinstance(image_url, str) and image_url.startswith("data:image/"):
-                    if len(image_url) > max_image_data_url_chars:
-                        raise ProviderUnavailable(
-                            "Cloudflare image input is limited to 5 MB; use a smaller image"
-                        )
+                if (
+                    isinstance(image_url, str)
+                    and image_url.startswith("data:image/")
+                    and len(image_url) > max_image_data_url_chars
+                ):
+                    raise ProviderUnavailable(
+                        "Cloudflare image input is limited to 5 MB; use a smaller image"
+                    )
 
         conversation = [
             {"role": item.role, "content": _as_chat_completions_content(item.content)}
@@ -397,11 +400,14 @@ class ModelGateway:
                     continue
                 image = part.get("image_url", {})
                 image_url = image.get("url") if isinstance(image, dict) else None
-                if isinstance(image_url, str) and image_url.startswith("data:image/"):
-                    if len(image_url) > max_image_data_url_chars:
-                        raise ProviderUnavailable(
-                            "Cloudflare image input is limited to 5 MB; use a smaller image"
-                        )
+                if (
+                    isinstance(image_url, str)
+                    and image_url.startswith("data:image/")
+                    and len(image_url) > max_image_data_url_chars
+                ):
+                    raise ProviderUnavailable(
+                        "Cloudflare image input is limited to 5 MB; use a smaller image"
+                    )
         system_prompt = "\n\n".join(
             item.content for item in messages
             if item.role == "system" and isinstance(item.content, str)
