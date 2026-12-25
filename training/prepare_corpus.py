@@ -27,7 +27,7 @@ ALLOWED_SPLITS = {"train", "validation", "test"}
 
 def normalize_text(value: str) -> str:
     """Normalize whitespace without deleting punctuation or changing Unicode."""
-    return re.sub(r"\\s+", " ", value).strip()
+    return re.sub(r"\s+", " ", value).strip()
 
 
 def load_source_registry(path: Path) -> tuple[dict[str, dict[str, Any]], set[str]]:
@@ -173,7 +173,7 @@ def prepare_corpus(
                             json.dumps(
                                 {"text": record["text"], "metadata": metadata},
                                 ensure_ascii=False,
-                            ) + "\\n"
+                            ) + "\n"
                         )
                         counts[record["split"]] += 1
                         languages[metadata["language"]] += 1
