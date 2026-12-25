@@ -35,7 +35,7 @@ uvicorn jagx_sharp.main:app --reload
 
 Open http://127.0.0.1:8000/docs.
 
-Set the provider key you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=auto, openai, anthropic, xai, qwen_local, or cloudflare. The auto router uses a task-specific provider priority list and only considers configured providers; cross-provider retry remains off unless explicitly enabled. For Cloudflare-hosted JagX inference, set JAGX_CLOUDFLARE_AI_BASE_URL and JAGX_CLOUDFLARE_AI_API_KEY; the same secret must be configured on the Cloudflare Worker as JAGX_API_KEY. For Qwen4, run a compatible vLLM/SGLang server separately and configure JAGX_QWEN_LOCAL_BASE_URL, JAGX_QWEN_LOCAL_API_KEY, and JAGX_QWEN_LOCAL_MODEL. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
+Set the provider credentials you intend to use in .env before making requests. Choose it with JAGX_DEFAULT_PROVIDER=auto, openai, anthropic, xai, qwen_local, or cloudflare. The auto router uses a task-specific provider priority list and only considers configured providers; cross-provider retry remains off unless explicitly enabled. For direct Cloudflare Workers AI REST, set CLOUDFLARE_ACCOUNT_ID, CLOUDFLARE_API_TOKEN, and CLOUDFLARE_AI_MODEL. The API token stays server-side. The legacy Worker bridge is optional. For Qwen4, run a compatible vLLM/SGLang server separately and configure JAGX_QWEN_LOCAL_BASE_URL, JAGX_QWEN_LOCAL_API_KEY, and JAGX_QWEN_LOCAL_MODEL. Model IDs and endpoints are configurable; model access, retention terms, availability, and price depend on each provider account. The starter does not silently send prompts to another provider when the selected one fails.
 
 ## Example: chat
 
@@ -84,9 +84,9 @@ The runner records outputs, source URLs, model IDs, and latency. Reviewers score
 
 ## Cloudflare-hosted JagX inference
 
-A separately deployed Worker is available at `https://jagx-ai-sharp.gbadamositajudeenwan.workers.dev`. It uses Cloudflare Workers AI with Qwen 3.8 27B, a vision-capable model with reasoning and function calling. The Worker exposes chat, image analysis, a bounded tool agent (calculator, project-plan generator, and capability lookup), and simulation-only robotics proposals. The Python API can invoke that agent with mode `agent` when the Cloudflare secret is configured. It also enforces a 12-request-per-minute per-IP limit.
+The production API can call Cloudflare Workers AI directly through the account-scoped REST API. Configure `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (Workers AI Read permission only), and `CLOUDFLARE_AI_MODEL=@cf/qwen/qwen3.8-27b` in the server environment. The API token is a secret and must never be committed or exposed to a client. Cloudflare's optional separately deployed JagX Worker can remain available for its bounded calculator, project-plan, and capability tools, but direct REST inference does not claim those tools are active.
 
-Before inference can be used, configure a Worker secret named `JAGX_API_KEY` using the instructions in `docs/CLOUDFLARE-DEPLOYMENT.md`. Keep the matching key only in the server environment; never put it into a browser bundle or mobile app. Health and capability endpoints are public and do not invoke the model.
+The Workers AI model is pinned by configuration to prevent arbitrary user-supplied model routing. Image uploads are validated, normalized, and size-limited before forwarding. The API returns provider/model and usage metadata when supplied by Cloudflare.
 
 ## Self-hosted open-weight model
 
