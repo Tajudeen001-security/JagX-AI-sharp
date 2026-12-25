@@ -1,0 +1,97 @@
+name: JagX free CPU seed pretraining
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "training/train_from_scratch.py"
+      - ".github/workflows/seed-cpu-pretrain.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: jagx-free-seed-pretrain
+  cancel-in-progress: false
+
+jobs:
+  seed-pretraining:
+    name: Random-initialization CPU seed run
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      JAGX_OUTPUT_DIR: ${{ github.workspace }}/artifacts/jagx-seed-model
+      JAGX_MAX_STEPS: "80"
+      JAGX_SAVE_STEPS: "40"
+      JAGX_SKIP_HUB_UPLOAD: "1"
+      JAGX_ALLOW_CPU_SMOKE: "1"
+      TOKENIZERS_PARALLELISM: "false"
+    steps:
+      - name: Check out JagX AI Sharp
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+
+      - name: Install training dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -e ".[training]"
+
+      - name: Verify bounded CPU-only settings
+        run: |
+          python - <<'PY'
+          import os
+          import torch
+          assert os.environ["JAGX_ALLOW_CPU_SMOKE"] == "1"
+          assert os.environ["JAGX_SKIP_HUB_UPLOAD"] == "1"
+          assert os.environ["JAGX_MAX_STEPS"] == "80"
+          assert not torch.cuda.is_available()
+          print("CPU-only run confirmed; Hub upload disabled.")
+          print("Logical CPUs:", os.cpu_count())
+          PY
+
+      - name: Train the JagX seed model from random initialization
+        run: python training/train_from_scratch.py
+
+      - name: Check the training report
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("artifacts/jagx-seed-model/training_report.json")
+          report = json.loads(path.read_text())
+          assert report["pretrained_checkpoint_loaded"] is False
+          assert report["completed_steps"] == 80
+          assert report["parameter_count"] > 1_000_000
+          assert "CPU" in report["gpu"]
+          print(json.dumps({
+              "model": report["model"],
+              "parameters": report["parameter_count"],
+              "steps": report["completed_steps"],
+              "validation_perplexity": report["validation_perplexity"],
+              "accelerator": report["gpu"],
+              "elapsed_seconds": report["elapsed_seconds"],
+              "limitations": report["limitations"],
+          }, indent=2))
+          PY
+
+      - name: Upload local seed model and report
+        uses: actions/upload-artifact@v4
+        with:
+          name: jagx-seed-model-cpu-${{ github.run_number }}
+          path: |
+            artifacts/jagx-seed-model/config.json
+            artifacts/jagx-seed-model/generation_config.json
+            artifacts/jagx-seed-model/model.safetensors
+            artifacts/jagx-seed-model/tokenizer.json
+            artifacts/jagx-seed-model/tokenizer_config.json
+            artifacts/jagx-seed-model/special_tokens_map.json
+            artifacts/jagx-seed-model/training_report.json
+            artifacts/jagx-seed-model/README.md
+          if-no-files-found: error
+          retention-days: 7
