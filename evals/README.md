@@ -10,7 +10,7 @@ The active Cloudflare text route is `@cf/openai/gpt-oss-120b`; image-bearing req
 python scripts/run_benchmark.py --provider cloudflare --effort medium --output results/cloudflare.json
 ~~~
 
-Research tasks will be recorded as unavailable until `TAVILY_API_KEY` is configured. Agent tasks currently test planning and truthful reporting; they do not execute tools through the direct REST route. Keep the applied reasoning effort and model ID from each result when comparing providers.
+Research tasks will be recorded as unavailable until `TAVILY_API_KEY` is configured. Agent tasks can execute only the server-side calculator, project-plan scaffold, and capability lookup. They must not claim filesystem edits, deployments, browsing, account actions, or device control. Keep the applied reasoning effort and model ID from each result when comparing providers.
 
 ## Run the benchmark
 
