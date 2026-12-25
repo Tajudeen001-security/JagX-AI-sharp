@@ -2,6 +2,16 @@
 
 This benchmark pack is an initial measurement set, not proof that JagX is better than any competitor.
 
+## Current Cloudflare routes
+
+The active Cloudflare text route is `@cf/openai/gpt-oss-120b`; image-bearing requests use `@cf/qwen/qwen3.8-27b`. Run the shared text benchmark against the deployed route with:
+
+~~~bash
+python scripts/run_benchmark.py --provider cloudflare --effort medium --output results/cloudflare.json
+~~~
+
+Research tasks will be recorded as unavailable until `TAVILY_API_KEY` is configured. Agent tasks currently test planning and truthful reporting; they do not execute tools through the direct REST route. Keep the applied reasoning effort and model ID from each result when comparing providers.
+
 ## Run the benchmark
 
 1. Deploy or start JagX AI Sharp and configure a provider key on the server.
