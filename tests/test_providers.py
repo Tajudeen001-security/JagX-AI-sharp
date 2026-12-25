@@ -388,7 +388,7 @@ async def test_cloudflare_retries_incomplete_response_at_low_effort(monkeypatch)
     })
 
     class RetryClient(FakeAsyncClient):
-        requests = []
+        requests: ClassVar[list[dict[str, Any]]] = []
 
         async def post(self, url, headers=None, json=None):
             self.__class__.requests.append({"url": url, "headers": headers, "json": json})
