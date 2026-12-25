@@ -2,7 +2,7 @@
 
 from jagx_sharp.config import Settings
 from jagx_sharp.policy import CORE_SYSTEM_PROMPT
-from jagx_sharp.providers import ModelGateway
+from jagx_sharp.providers import ModelGateway, ProviderUnavailable
 from jagx_sharp.research import search_web
 from jagx_sharp.schemas import ChatMessage, ChatRequest
 
@@ -151,7 +151,7 @@ class Agent:
                     })
                 else:
                     quality_check["result"] = "review returned empty output; original answer retained"
-            except Exception as exc:
+            except ProviderUnavailable as exc:
                 # Do not discard a usable first answer because the optional review pass failed.
                 quality_check["result"] = "review pass unavailable; original answer retained"
                 quality_check["error_type"] = type(exc).__name__
