@@ -84,9 +84,9 @@ The runner records outputs, source URLs, model IDs, and latency. Reviewers score
 
 ## Cloudflare-hosted JagX inference
 
-The production API can call Cloudflare Workers AI directly through the account-scoped REST API. Configure `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (Workers AI Read permission only), and `CLOUDFLARE_AI_MODEL=@cf/qwen/qwen3.8-27b` in the server environment. The API token is a secret and must never be committed or exposed to a client. Cloudflare's optional separately deployed JagX Worker can remain available for its bounded calculator, project-plan, and capability tools, but direct REST inference does not claim those tools are active.
+The production API uses two pinned Cloudflare Workers AI routes. General text, coding, mathematics, education, and planning use `@cf/openai/gpt-oss-120b` through the Responses API. Image-bearing requests use `@cf/qwen/qwen3.8-27b`, which was verified with a live image-understanding check. Configure `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_API_TOKEN` (Workers AI Read permission only), `CLOUDFLARE_AI_MODEL`, and `CLOUDFLARE_VISION_MODEL` in the server environment. Keep the token server-side and never commit it or expose it to browser/mobile clients.
 
-The Workers AI model is pinned by configuration to prevent arbitrary user-supplied model routing. Image uploads are validated, normalized, and size-limited before forwarding. The API returns provider/model and usage metadata when supplied by Cloudflare.
+The routing choice is modality-aware: Qwen handles image payloads; GPT-OSS handles text-only requests. The API reports the selected provider/model and the reasoning effort actually applied. Direct Workers AI inference does not execute the optional legacy Worker's tools; agent mode remains planning-only until an explicit tool bridge is enabled. Live research still requires a configured retrieval key.
 
 ## Self-hosted open-weight model
 
