@@ -25,6 +25,7 @@ from transformers import (
 )
 
 from training.count_parameters import count_parameters
+from training.preflight import check_training_artifacts
 
 
 class TokenBlockDataset(Dataset):
@@ -90,6 +91,7 @@ def main() -> int:
     parser.add_argument("--config", type=Path, default=Path("training/configs/jagx-10b-proposal.json"))
     parser.add_argument("--tokenizer-dir", type=Path, required=True)
     parser.add_argument("--data-dir", type=Path, required=True)
+    parser.add_argument("--corpus-manifest", type=Path, required=True)
     parser.add_argument("--output-dir", type=Path, default=Path("artifacts/jagx-10b-checkpoints"))
     parser.add_argument("--per-device-batch-size", type=int, default=1)
     parser.add_argument("--gradient-accumulation-steps", type=int, default=16)
@@ -105,6 +107,9 @@ def main() -> int:
     parser.add_argument("--hub-model-repo", default=os.environ.get("JAGX_MODEL_REPO"))
     args = parser.parse_args()
 
+    preflight_report = check_training_artifacts(
+        args.config, args.tokenizer_dir, args.data_dir, args.corpus_manifest
+    )
     if not torch.cuda.is_available():
         raise RuntimeError("CUDA GPUs are required for JagX 10B training.")
     world_size = int(os.environ.get("WORLD_SIZE", "1"))
@@ -290,6 +295,7 @@ def main() -> int:
             "train_metrics": train_result.metrics,
             "validation_metrics": validation_metrics,
             "test_metrics": test_metrics,
+            "artifact_preflight": preflight_report,
             "release_status": "requires_independent_evaluation_and_human_review",
             "torch_version": torch.__version__,
         }
