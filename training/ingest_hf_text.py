@@ -16,7 +16,7 @@ from typing import Any
 
 
 def require_source(
-    registry_path: Path, source_id: str, license_id: str, repository: str
+    registry_path: Path, source_id: str, license_id: str, repository: str, revision: str
 ) -> dict[str, Any]:
     registry = json.loads(registry_path.read_text(encoding="utf-8"))
     for item in registry.get("sources", []):
@@ -27,17 +27,25 @@ def require_source(
                 raise ValueError("CLI license does not match the approved source registry.")
             if item.get("repository") != repository:
                 raise ValueError("CLI repository does not match the approved source registry.")
+            approved_revisions = item.get("approved_revisions")
+            if (
+                not isinstance(approved_revisions, list)
+                or revision not in approved_revisions
+            ):
+                raise PermissionError(
+                    "Dataset revision is not explicitly approved in the source registry."
+                )
             return item
     raise KeyError(f"Source {source_id} is absent from approved registry sources.")
 
 
 def stable_document_id(
-    source_id: str, revision: str, config: str, split: str, row: dict[str, Any], text: str
+    source_id: str, revision: str, config: str, row: dict[str, Any], text: str
 ) -> str:
     row_id = row.get("id") or row.get("document_id") or row.get("doc_id")
     if row_id is None or not str(row_id).strip():
         row_id = hashlib.sha256(text.encode("utf-8")).hexdigest()
-    key = "\0".join((source_id, revision, config, split, str(row_id)))
+    key = "\0".join((source_id, revision, config, str(row_id)))
     return hashlib.sha256(key.encode("utf-8")).hexdigest()
 
 
@@ -83,7 +91,7 @@ def main() -> int:
     if args.max_records < 0:
         raise ValueError("--max-records must be zero or a positive integer.")
 
-    require_source(args.registry, args.source_id, args.license, args.repository)
+    require_source(args.registry, args.source_id, args.license, args.repository, args.revision)
 
     from datasets import load_dataset
 
@@ -105,7 +113,7 @@ def main() -> int:
                 skipped += 1
                 continue
             document_id = stable_document_id(
-                args.source_id, args.revision, args.config or "", args.source_split, row, text
+                args.source_id, args.revision, args.config or "", row, text
             )
             item = {
                 "text": text.strip(),
