@@ -68,3 +68,8 @@ Do not ask for the entire full-run compute allocation before demonstrating corpu
 ## Project funding integrity
 
 Do not state that a grant is open when its deadline has passed, that a waitlist is an award, that a cluster is reserved, or that training has started. Keep model and data repositories private until data, evaluation, model cards and safety evidence are reviewed.
+
+
+## Storage sponsorship is a separate requirement
+
+The Hugging Face Free account has a 100 GB private-storage allowance. The compact uint16 stream for the planned training tokens is still about 405.4 GB for the training split alone; validation/test data, original documents and optimizer checkpoints add more. The private checkpoint bucket has been created but is empty. Seek a storage grant or partner-hosted bucket alongside GPU compute. Hugging Face's storage page describes separate per-TB pricing and grants for high-impact public work: https://huggingface.co/storage and https://huggingface.co/docs/hub/storage-limits.
