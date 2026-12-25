@@ -133,6 +133,9 @@ async def capabilities() -> dict[str, Any]:
         "configured_providers": gateway.available(),
         "default_provider": settings.default_provider,
         "model_routes": {
+            "jagx_owned_text": (
+                settings.jagx_model_id if "jagx_model" in gateway.available() else None
+            ),
             "cloudflare_text": (
                 settings.cloudflare_ai_model if "cloudflare" in gateway.available() else None
             ),
@@ -147,6 +150,7 @@ async def capabilities() -> dict[str, Any]:
         "features": {
             "text_chat": True,
             "image_input": True,
+            "jagx_owned_text_model": "jagx_model" in gateway.available(),
             "web_research": bool(settings.tavily_api_key),
             "engineering_mode": True,
             "specialist_modes": True,
