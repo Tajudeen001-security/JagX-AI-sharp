@@ -32,6 +32,9 @@ DATASET_REPO = os.getenv("JAGX_DATASET_REPO", "jagwax/JagX-Training-Corpus")
 OUT = Path(os.getenv("JAGX_OUTPUT_DIR", "/tmp/jagx-seed-model"))
 CORPUS = OUT / "corpus"
 MAX_STEPS = int(os.getenv("JAGX_MAX_STEPS", "80"))
+SAVE_STEPS = int(os.getenv("JAGX_SAVE_STEPS", str(max(20, MAX_STEPS // 2))))
+RESUME_FROM_CHECKPOINT = os.getenv("JAGX_RESUME_FROM_CHECKPOINT") or None
+SKIP_HUB_UPLOAD = os.getenv("JAGX_SKIP_HUB_UPLOAD", "0").lower() in {"1", "true", "yes"}
 MAX_LENGTH = 256
 VOCAB_SIZE = 2048
 
@@ -165,8 +168,13 @@ def main():
     if not torch.cuda.is_available():
         raise RuntimeError("A GPU is required for this first training run.")
     token = os.getenv("HF_TOKEN")
-    if not token:
-        raise RuntimeError("HF_TOKEN is missing; enable secure Hub token forwarding.")
+    if not SKIP_HUB_UPLOAD and not token:
+        raise RuntimeError(
+            "HF_TOKEN is required when Hub upload is enabled. "
+            "Set JAGX_SKIP_HUB_UPLOAD=1 to save a local checkpoint only."
+        )
+    if MAX_STEPS < 1 or SAVE_STEPS < 1:
+        raise ValueError("JAGX_MAX_STEPS and JAGX_SAVE_STEPS must be positive.")
     started = time.time()
     set_seed(SEED)
 
@@ -260,7 +268,9 @@ def main():
         eval_strategy="steps",
         eval_steps=max(20, MAX_STEPS // 2),
         logging_steps=10,
-        save_strategy="no",
+        save_strategy="steps",
+        save_steps=SAVE_STEPS,
+        save_total_limit=2,
         fp16=True,
         report_to="none",
         dataloader_num_workers=0,
@@ -274,7 +284,7 @@ def main():
         model=model, args=args, train_dataset=train_ds, eval_dataset=validation_ds,
         data_collator=DataCollatorForLanguageModeling(tokenizer=tokenizer, mlm=False),
     )
-    trainer.train()
+    trainer.train(resume_from_checkpoint=RESUME_FROM_CHECKPOINT)
     evaluation = trainer.evaluate()
     eval_loss = float(evaluation.get("eval_loss", float("nan")))
     perplexity = math.exp(min(eval_loss, 20.0)) if math.isfinite(eval_loss) else None
@@ -321,20 +331,26 @@ def main():
         encoding="utf-8",
     )
 
-    api = HfApi(token=token)
-    api.upload_folder(
-        repo_id=DATASET_REPO, repo_type="dataset", folder_path=str(CORPUS),
-        commit_message="Upload JagX-authored seed training corpus",
-    )
-    api.upload_folder(
-        repo_id=MODEL_REPO, repo_type="model", folder_path=str(OUT),
-        ignore_patterns=["checkpoints/**", "corpus/**"],
-        commit_message="Upload JagX Seed Model trained from random initialization",
-    )
+    if SKIP_HUB_UPLOAD:
+        upload_status = "skipped_local_checkpoint_saved"
+    else:
+        api = HfApi(token=token)
+        api.upload_folder(
+            repo_id=DATASET_REPO, repo_type="dataset", folder_path=str(CORPUS),
+            commit_message="Upload JagX-authored seed training corpus",
+        )
+        api.upload_folder(
+            repo_id=MODEL_REPO, repo_type="model", folder_path=str(OUT),
+            ignore_patterns=["checkpoints/**", "corpus/**"],
+            commit_message="Upload JagX Seed Model trained from random initialization",
+        )
+        upload_status = "uploaded_to_hugging_face"
     print(json.dumps({
-        "event": "training_and_upload_complete",
-        "model_url": f"https://huggingface.co/{MODEL_REPO}",
-        "dataset_url": f"https://huggingface.co/datasets/{DATASET_REPO}",
+        "event": "training_complete",
+        "upload_status": upload_status,
+        "model_url": None if SKIP_HUB_UPLOAD else f"https://huggingface.co/{MODEL_REPO}",
+        "dataset_url": None if SKIP_HUB_UPLOAD else f"https://huggingface.co/datasets/{DATASET_REPO}",
+        "local_output": str(OUT),
         "training_report": report,
     }, ensure_ascii=False, default=str), flush=True)
 
