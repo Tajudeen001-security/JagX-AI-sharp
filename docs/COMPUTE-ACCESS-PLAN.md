@@ -1,47 +1,70 @@
 # JagX 10B compute access and funding plan
 
-**Status:** preparation only; no grant submitted or training cluster reserved.
+**Status:** research and preparation only. No grant has been submitted, no grant has been awarded and no training cluster is reserved.
 
-## Why paid Hugging Face Jobs are currently blocked
+## Current funding opportunities and their real status (checked 25 December 2026)
 
-The connected account is Free/non-PRO and has no active Jobs. Previous training-job attempts returned HTTP 402. Hugging Face documents that Jobs require a positive compute-credit balance and charges per minute while a Job is Starting or Running. Build time is not charged. A $5 top-up can fund a short smoke test; it cannot fund full pretraining.
+### 1. AISCA — AI Skills and Compute Africa
 
-## Track 1 — research/academic collaboration
+The Cohort 4 compute-grant application deadline was 30 September 2026 and has passed. The programme's waitlist form is still available. It is explicitly **not a formal application**; it says it provides priority notification when an open call is announced. The form includes:
+- Nigeria among country options.
+- Track A for AI-native innovators and Track B for research teams.
+- African-language NLP, foundation models/ML systems and other research domains.
+- A “Large — pre-training / large-scale (5,000+ GPU-hours)” compute-needs category.
+- A field for whether the applicant has a host institution and their research role.
 
-The AWS Cloud Credits for Research programme supports finite research projects that build public cloud-hosted tools, perform proofs of concept/benchmarks, or create shareable research solutions. Current published eligibility is full-time faculty, full-time research staff, or graduate/postgraduate/PhD students at accredited institutions; student applications may request up to $5,000. The programme requires an institutional email and an AWS account. It is global.
+Waitlist: https://form.jotform.com/261203278408050
 
-For an undergraduate-led project, the practical route is to find an eligible faculty/research-staff collaborator and frame the application as a finite research benchmark and open educational tool, with the 10B model as the longer-term research direction. Eligibility and award approval are not guaranteed.
+This is a relevant route for JagX, but a waitlist entry is not a grant, award or guarantee of accelerator capacity. Do not claim it is funding until AISCA confirms an award.
 
-Official page: https://aws.amazon.com/grants/
-FAQ: https://aws.amazon.com/government-education/research-and-technical-computing/cloud-credit-for-research/faqs/
+### 2. SGCI / STISA-2034 multilateral AI and digital technologies research call
 
-## Track 2 — Hugging Face public demo grant
+The Nigeria-linked call included AI and digital technologies and reported a Nigerian country ceiling on the matchmaking portal. However, the formal Expression of Interest deadline was **25 September 2026**, and the call page now shows it closed. It required a consortium with one lead institution and two to four co-applicant institutions across participating countries, so it was not an individual solo-founder award.
 
-Hugging Face documents community GPU grants for qualifying public Spaces (research demos, educational tools and showcases). The documented process is to create and get a Space running, then submit a grant application from Space Settings or a Community discussion. This can help host a later model/demo. It is not equivalent to a Jobs credit balance and must not be represented as funding the 10B pretraining cluster.
+Monitor future calls: https://sgciafrica.org/funding/
 
-Official docs: https://huggingface.co/docs/hub/spaces-gpus
+### 3. AWS Cloud Credits for Research
 
-## Track 3 — cloud credits and donated accelerator time
+This may suit a faculty/research-institution collaboration, not a solo undergraduate application. AWS lists eligibility categories such as full-time faculty, full-time research staff and graduate/postgraduate/PhD students at accredited institutions. Any JagX application should be led or formally hosted by an eligible researcher and should state a finite, independently evaluated research project. A $5,000-scale credit award would be partial support only, not enough for the complete 10B pretraining scenario.
 
-Prepare a sponsor packet and approach:
-- University AI, computer science, robotics or cybersecurity labs.
-- Cloud-provider research and startup programmes.
-- GPU vendors, HPC centres and compute donation programmes.
-- Research collaborators interested in African language technology, accessible education, robotics and low-bandwidth AI.
+Programme: https://aws.amazon.com/grants/
 
-Ask for an explicit GPU model/count, region, duration, storage, network bandwidth, restrictions, total credit value and expiry date. Do not accept credits that require a paid commitment without reviewing the terms.
+### 4. NVIDIA Academic Grant Program
 
-## What the sponsor packet must contain
+The current programme page says it is not accepting new applications. Monitor for another call, and review exact eligibility before preparing an application. It is not an active grant route today.
 
-1. A public source repository and clear project lead/contact.
-2. The 10B parameter proposal with exact parameter-count script and machine-readable config.
-3. A data provenance registry and corpus audit showing licenses, privacy controls and held-out splits.
-4. A measured small-scale throughput report, memory profile and checkpoint/restart test.
-5. A reproducible compute request with hardware, GPU-hours, storage and maximum spend.
-6. Public evaluation tasks for reasoning, code, math, African languages, tools and safety.
-7. A safety case for embodied AI, keeping deterministic hardware control separate from the language model.
-8. A public-benefit outcome: tools, benchmarks, educational artifacts and documented results.
+Programme: https://www.nvidia.com/en-us/industries/higher-education-research/academic-grant-program/
 
-## Funding integrity
+### 5. Hugging Face community GPU grants
 
-Do not state that training has begun, that grants have been approved, or that credits are available until those outcomes are confirmed by the provider. The 10B target costs substantially more than the initial smoke test. Keep the model and corpus repositories private until data and model cards have been reviewed.
+These grants are relevant to eligible public Spaces and research demos. They are not a free multi-GPU Jobs allocation for a long foundation-model training run. Use them for a public benchmark/inference demo later, not as the 10B pretraining budget.
+
+Docs: https://huggingface.co/docs/hub/spaces-gpus
+
+## What JagX should request
+
+The exact 10B proposal is approximately 10.134B parameters and 202.676B training tokens. At idealized 6ND compute, a single full run is about 1.2323 × 10²² FLOPs. The current illustrative 8×A100 plan is around 21,943–31,347 accelerator-hours, with approximately $54,858–$78,368 in compute-only cost at the live listed HF cluster rate and the assumed sustained efficiency. These figures are not a vendor quote.
+
+Ask a sponsor for a defined allocation (or equivalent cloud credits), including:
+- 4–8 or more 80GB-class accelerators, interconnect bandwidth and multi-node support.
+- An initial short benchmark allocation for a real distributed smoke run and measured throughput.
+- A separate approval gate before the long training allocation.
+- Persistent checkpoint storage, high-throughput corpus storage, logs and egress terms.
+- Written limits, expiry, allowed workloads, region and billing treatment.
+
+Do not ask for the entire full-run compute allocation before demonstrating corpus quality, training stability, checkpoint/recovery and measured throughput. A staged agreement is more credible and limits wasted accelerator time.
+
+## Sponsor packet contents
+
+1. Public code repo with the checked parameter-count tool and training pipeline.
+2. Machine-readable 10B architecture proposal and calculation.
+3. Source registry, corpus audit utility and rights/privacy policy.
+4. Benchmark plan covering mathematics, STEM, coding, African languages, research, tool use and safety.
+5. A reproducible small-scale pretraining report and distributed throughput profile (still pending).
+6. Safety architecture for embodied AI; deterministic hardware control must be separate from the language model.
+7. A public-benefit research plan for African languages, accessible STEM education, defensive cybersecurity and civilian robotics.
+8. A staged budget with checkpoints and stop/go criteria.
+
+## Project funding integrity
+
+Do not state that a grant is open when its deadline has passed, that a waitlist is an award, that a cluster is reserved, or that training has started. Keep model and data repositories private until data, evaluation, model cards and safety evidence are reviewed.
