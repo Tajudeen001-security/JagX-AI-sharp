@@ -7,6 +7,7 @@ from training.count_parameters import count_parameters
 from training.estimate_compute import estimate
 from training.prepare_corpus import prepare_corpus, validate_record
 from training.ingest_hf_text import quarantine_metadata, require_source, stable_document_id
+from training.preflight import check_training_artifacts
 
 
 def registry():
@@ -207,3 +208,73 @@ def test_hf_ingestion_records_remain_quarantined():
         validate_record({"text": "A sufficiently long sample text for quarantine review testing.", "metadata": metadata}, 1,
                         {"source": {"source_id": "source", "license": "cc-by-4.0", "status": "approved"}},
                         {"cc-by-4.0"})
+
+
+def write_preflight_artifacts(tmp_path: Path, target_tokens: int = 4):
+    root = Path(__file__).resolve().parents[1]
+    config = json.loads((root / "training/configs/jagx-10b-proposal.json").read_text(encoding="utf-8"))
+    config["training"]["target_tokens"] = target_tokens
+    config_path = tmp_path / "config.json"
+    config_path.write_text(json.dumps(config), encoding="utf-8")
+
+    tokenizer_dir = tmp_path / "tokenizer"
+    tokenizer_dir.mkdir()
+    tokenizer_json = tokenizer_dir / "tokenizer.json"
+    tokenizer_json.write_text('{"test":"tokenizer"}', encoding="utf-8")
+    import hashlib
+    token_hash = hashlib.sha256(tokenizer_json.read_bytes()).hexdigest()
+    (tokenizer_dir / "tokenizer_training_manifest.json").write_text(json.dumps({
+        "train_records": 1,
+        "vocabulary_size": 65536,
+        "max_length": 8192,
+        "trained_from_scratch": True,
+        "validation_and_test_excluded": True,
+        "tokenizer_sha256": token_hash,
+    }), encoding="utf-8")
+
+    data_dir = tmp_path / "streams"
+    data_dir.mkdir()
+    files = {}
+    for split in ("train", "validation", "test"):
+        path = data_dir / f"{split}.bin"
+        path.write_bytes(b"\x01\x00" * 4)
+        files[split] = {"path": path.name, "bytes": path.stat().st_size, "documents": 1, "tokens": 4}
+    (data_dir / "packing_manifest.json").write_text(json.dumps({
+        "tokenizer_sha256": token_hash,
+        "vocabulary_size": 65536,
+        "dtype": "uint16_le",
+        "files": files,
+    }), encoding="utf-8")
+
+    corpus_manifest = tmp_path / "corpus-manifest.json"
+    corpus_manifest.write_text(json.dumps({
+        "unique_records": 3,
+        "split_counts": {"train": 1, "validation": 1, "test": 1},
+        "validation_errors": [],
+        "ready_for_training": True,
+    }), encoding="utf-8")
+    return config_path, tokenizer_dir, data_dir, corpus_manifest
+
+
+def test_cpu_preflight_accepts_matching_training_artifacts(tmp_path: Path):
+    paths = write_preflight_artifacts(tmp_path, target_tokens=4)
+    result = check_training_artifacts(*paths)
+    assert result["parameter_count"] == 10_133_803_008
+    assert result["status"].startswith("artifacts_preflight_passed")
+    assert result["production_ready"] is False
+
+
+def test_cpu_preflight_rejects_short_training_stream(tmp_path: Path):
+    paths = write_preflight_artifacts(tmp_path, target_tokens=5)
+    with pytest.raises(ValueError, match="refusing to repeat data silently"):
+        check_training_artifacts(*paths)
+
+
+def test_cpu_preflight_rejects_tokenizer_hash_mismatch(tmp_path: Path):
+    paths = list(write_preflight_artifacts(tmp_path, target_tokens=4))
+    manifest_path = paths[2] / "packing_manifest.json"
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["tokenizer_sha256"] = "bad"
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+    with pytest.raises(ValueError, match="different tokenizer"):
+        check_training_artifacts(*paths)
