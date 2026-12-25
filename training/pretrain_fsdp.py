@@ -251,7 +251,7 @@ def main() -> int:
     test_metrics = trainer.evaluate(eval_dataset=test_dataset, metric_key_prefix="test")
 
     # Restore the inference cache setting before exporting the checkpoint.
-    trainer.model.config.use_cache = True
+    model.config.use_cache = True
     final_dir = args.output_dir / "final"
     trainer.save_model(str(final_dir))
     if trainer.is_world_process_zero():
@@ -290,18 +290,18 @@ def main() -> int:
             "training_report": "training_report.json",
         }
         model_card = (
-            "# JagX 10B Base\\n\\n"
-            "**BY JAGX & JRILICENSE**\\n\\n"
+            "# JagX 10B Base\n\n"
+            "**BY JAGX & JRILICENSE**\n\n"
             "A JagX base-model checkpoint trained from random initialization. "
-            "This checkpoint is pending independent evaluation and is not approved for production.\\n\\n"
-            f"- Parameters: {actual_parameters:,}\\n"
-            f"- Training steps: {max_steps:,}\\n"
-            f"- Distributed world size: {world_size}\\n"
-            "- Third-party pretrained weights loaded: no\\n"
-            "- Production-ready: no\\n\\n"
+            "This checkpoint is pending independent evaluation and is not approved for production.\n\n"
+            f"- Parameters: {actual_parameters:,}\n"
+            f"- Training steps: {max_steps:,}\n"
+            f"- Distributed world size: {world_size}\n"
+            "- Third-party pretrained weights loaded: no\n"
+            "- Production-ready: no\n\n"
             "Review training_report.json and repeat held-out, safety and human evaluations "
             "before any deployment. The model does not provide vision, audio, video or robot "
-            "actuation by itself; those require separately evaluated JagX components.\\n"
+            "actuation by itself; those require separately evaluated JagX components.\n"
         )
         (final_dir / "training_report.json").write_text(
             json.dumps(report, indent=2, default=str), encoding="utf-8"
