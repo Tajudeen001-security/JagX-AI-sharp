@@ -39,6 +39,19 @@ Machine-readable config: `training/configs/jagx-10b-proposal.json`.
 
 Twenty tokens per parameter is a planning heuristic, not a universal rule. The optimal token budget depends on data quality, objective, architecture, compute and evaluation results.
 
+## C.1 Storage requirements and current Hub limit
+
+The packed token stream uses little-endian uint16 IDs, because a 65,536-entry vocabulary has IDs 0–65,535. For the exact 202,676,060,160-token training target:
+
+- Training split alone: 405,352,120,320 bytes (about 405.4 GB decimal / 377.5 GiB).
+- Validation/test streams are additional.
+- BF16 model weights alone: about 20.3 GB, excluding optimizer state and training checkpoints.
+- Optimizer state, sharded checkpoints, logs, raw/source documents and multiple rolling checkpoints require substantial additional capacity.
+
+Hugging Face's current Free account private-storage allowance is 100 GB. The proposed training token stream alone exceeds it by roughly four times. Do not try to upload the complete dataset to the existing private model/dataset repositories or checkpoint bucket on the Free plan. Arrange an approved storage grant, research partner storage or an explicitly approved storage budget first. Public storage is not a workaround unless the entire dataset is legitimately redistributable and the Hub accepts its scale.
+
+A private checkpoint bucket has been created but is empty: https://huggingface.co/buckets/jagwax/JagX-10B-Training-Checkpoints. Buckets are intended for mutable training outputs and can be mounted read-write in Jobs, but stored bytes are subject to storage limits/pricing. The bucket's existence is not proof of funded storage capacity.
+
 ## D. Current HF Jobs GPU catalogue
 
 | Flavor | GPU memory | Cluster hourly price | Availability at check |
