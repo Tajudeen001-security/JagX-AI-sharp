@@ -438,7 +438,7 @@ class ModelGateway:
             )
         if not self.settings.cloudflare_ai_api_key:
             raise ProviderUnavailable("Cloudflare Workers AI credentials are not configured")
-        cloudflare_model = self.settings.cloudflare_ai_model
+        cloudflare_model = "@cf/qwen/qwen3.8-27b"
         if model and model != cloudflare_model:
             raise ProviderUnavailable(
                 f"Cloudflare Worker is pinned to {cloudflare_model}; custom model overrides are unsupported"
