@@ -74,13 +74,13 @@ def check_training_artifacts(
         raise ValueError("Token streams were packed with a different tokenizer.")
     packed_files = packing.get("files")
     if not isinstance(packed_files, dict):
-        raise ValueError("Packing manifest files must be an object.")
+        raise TypeError("Packing manifest files must be an object.")
 
     file_reports: dict[str, Any] = {}
     for split in SPLITS:
         entry = packed_files.get(split)
         if not isinstance(entry, dict):
-            raise ValueError(f"Packing manifest is missing the {split} split.")
+            raise TypeError(f"Packing manifest entry for {split} must be an object.")
         name = entry.get("path")
         if not isinstance(name, str) or Path(name).name != name:
             raise ValueError(f"Invalid token stream filename for {split}.")
