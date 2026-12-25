@@ -346,8 +346,56 @@ async def test_cloudflare_direct_rest_uses_account_token_and_parses_envelope(mon
     assert sent["json"]["messages"][0] == {
         "role": "system", "content": "You are JagX AI Sharp."
     }
-    assert sent["json"]["reasoning_effort"] == "xhigh"
+    assert sent["json"]["reasoning_effort"] == "medium"
+    assert sent["json"]["chat_template_kwargs"] == {
+        "enable_thinking": True,
+        "clear_thinking": True,
+    }
+    assert metadata["reasoning_effort_requested"] == "high"
+    assert metadata["reasoning_effort_applied"] == "medium"
     assert sent["json"]["max_tokens"] == 8192
+
+
+@pytest.mark.asyncio
+async def test_cloudflare_maps_xhigh_to_the_highest_reliable_answer_effort(monkeypatch):
+    class DirectCloudflareResponse(FakeResponse):
+        def json(self):
+            return {
+                "success": True,
+                "result": {
+                    "model": "@cf/qwen/qwen3.8-27b",
+                    "choices": [{
+                        "message": {"role": "assistant", "content": "Visible, complete answer."},
+                        "finish_reason": "stop",
+                    }],
+                },
+                "errors": [],
+            }
+
+    class DirectCloudflareClient(FakeAsyncClient):
+        async def post(self, url, headers=None, json=None):
+            self.__class__.requests.append({"url": url, "headers": headers, "json": json})
+            return DirectCloudflareResponse()
+
+    DirectCloudflareClient.requests = []
+    monkeypatch.setattr("jagx_sharp.providers.httpx.AsyncClient", DirectCloudflareClient)
+    settings = Settings(_env_file=None)
+    settings.cloudflare_account_id = "test-account-id"
+    settings.cloudflare_api_token = "test-workers-ai-token"
+
+    output, provider, model, metadata = await ModelGateway(settings).complete(
+        messages=[ChatMessage(role="user", content="Answer this completely.")],
+        provider="cloudflare",
+        reasoning_effort="xhigh",
+        max_output_tokens=2048,
+    )
+
+    assert output == "Visible, complete answer."
+    assert provider == "cloudflare"
+    assert model == "@cf/qwen/qwen3.8-27b"
+    assert metadata["reasoning_effort_requested"] == "xhigh"
+    assert metadata["reasoning_effort_applied"] == "medium"
+    assert DirectCloudflareClient.requests[0]["json"]["reasoning_effort"] == "medium"
 
 
 
