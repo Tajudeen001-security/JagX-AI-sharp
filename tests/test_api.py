@@ -1,5 +1,6 @@
 from fastapi.testclient import TestClient
 
+from jagx_sharp import main
 from jagx_sharp.main import app
 from jagx_sharp.schemas import ChatMessage, ChatRequest
 
@@ -26,6 +27,7 @@ def test_capabilities_do_not_claim_unimplemented_media_or_hardware():
     assert "agent" in response.json()["task_modes"]
     assert features["bounded_agent_tools"] is False
     assert features["agent_tool_provider"] is None
+    assert features["agent_tools"] == []
 
 
 def test_remote_image_urls_are_rejected():
@@ -106,3 +108,19 @@ def test_image_sanitizer_rejects_declared_format_mismatch():
 def test_chat_requests_default_to_high_reasoning():
     request = ChatRequest(messages=[ChatMessage(role="user", content="Check this answer carefully.")])
     assert request.reasoning_effort == "high"
+
+
+def test_capabilities_advertise_only_the_allowlisted_agent_tools(monkeypatch):
+    monkeypatch.setattr(main.settings, "cloudflare_account_id", "test-account")
+    monkeypatch.setattr(main.settings, "cloudflare_api_token", "test-token")
+    response = client.get("/v1/capabilities")
+    assert response.status_code == 200
+    features = response.json()["features"]
+    assert features["bounded_agent_tools"] is True
+    assert features["agent_tool_provider"] == "cloudflare"
+    assert features["agent_tools"] == ["calculator", "project_plan", "get_capabilities"]
+    assert features["agent_execution_scope"] == "calculator-and-non-executing-project-plan-only"
+    assert response.json()["model_routes"] == {
+        "cloudflare_text": main.settings.cloudflare_ai_model,
+        "cloudflare_vision": main.settings.cloudflare_vision_model,
+    }
