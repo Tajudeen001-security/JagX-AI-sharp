@@ -12,6 +12,12 @@ import httpx
 
 from jagx_sharp.config import Settings
 from jagx_sharp.schemas import ChatMessage
+from jagx_sharp.tools import (
+    MAX_AGENT_ROUNDS,
+    MAX_AGENT_TOOL_CALLS,
+    agent_tool_schemas,
+    execute_agent_tool,
+)
 
 
 class ProviderUnavailable(RuntimeError):
@@ -279,6 +285,7 @@ class ModelGateway:
         model: str | None,
         reasoning_effort: str,
         max_output_tokens: int,
+        agent_mode: bool = False,
     ) -> tuple[str, str, dict[str, Any]]:
         """Route text to GPT-OSS 120B and image requests to Qwen vision."""
         account_id = self.settings.cloudflare_account_id.strip()
@@ -324,6 +331,7 @@ class ModelGateway:
             initial_effort = "low" if reasoning_effort == "low" else "medium"
             api_family = "chat_completions"
 
+        tools_enabled = bool(agent_mode and api_family == "responses" and not has_images)
         attempt_efforts = [initial_effort]
         if initial_effort != "low":
             attempt_efforts.append("low")
@@ -338,89 +346,154 @@ class ModelGateway:
         finish_reason: str | None = None
         applied_effort = initial_effort
         last_detail = "no visible answer"
+        tool_calls_total = 0
+        tools_used: list[str] = []
+        tool_limit_reached = False
 
         try:
             async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
                 for attempt_effort in attempt_efforts:
                     if api_family == "responses":
-                        payload = {
-                            "input": [
-                                {"role": item.role, "content": _as_responses_content(item.content)}
-                                for item in messages
-                            ],
-                            "reasoning": {"effort": attempt_effort},
-                            "max_output_tokens": max_tokens,
-                            "store": False,
-                            "stream": False,
-                        }
+                        base_input = [
+                            {"role": item.role, "content": _as_responses_content(item.content)}
+                            for item in messages
+                        ]
                     else:
-                        payload = {
-                            "messages": [
-                                {"role": item.role, "content": _as_chat_completions_content(item.content)}
-                                for item in messages
-                            ],
-                            "max_tokens": max_tokens,
-                            "temperature": 0.7,
-                            "reasoning_effort": attempt_effort,
-                            "chat_template_kwargs": {
-                                "enable_thinking": True,
-                                "clear_thinking": True,
+                        base_input = None
+
+                    attempt_tool_calls = 0
+                    output = ""
+                    for _agent_round in range(MAX_AGENT_ROUNDS if tools_enabled else 1):
+                        if api_family == "responses":
+                            tools_available = tools_enabled and attempt_tool_calls < MAX_AGENT_TOOL_CALLS
+                            payload = {
+                                "input": base_input,
+                                "reasoning": {"effort": attempt_effort},
+                                "max_output_tokens": max_tokens,
+                                "store": False,
+                                "stream": False,
+                            }
+                            if tools_available:
+                                payload["tools"] = agent_tool_schemas()
+                                payload["tool_choice"] = "auto"
+                                payload["parallel_tool_calls"] = False
+                            elif tools_enabled:
+                                payload["tools"] = []
+                                payload["tool_choice"] = "none"
+                        else:
+                            payload = {
+                                "messages": [
+                                    {"role": item.role, "content": _as_chat_completions_content(item.content)}
+                                    for item in messages
+                                ],
+                                "max_tokens": max_tokens,
+                                "temperature": 0.7,
+                                "reasoning_effort": attempt_effort,
+                                "chat_template_kwargs": {
+                                    "enable_thinking": True,
+                                    "clear_thinking": True,
+                                },
+                                "store": False,
+                                "stream": False,
+                            }
+
+                        response = await client.post(
+                            url,
+                            headers={
+                                "Authorization": f"Bearer {api_token}",
+                                "Content-Type": "application/json",
                             },
-                            "store": False,
-                            "stream": False,
-                        }
-
-                    response = await client.post(
-                        url,
-                        headers={
-                            "Authorization": f"Bearer {api_token}",
-                            "Content-Type": "application/json",
-                        },
-                        json=payload,
-                    )
-                    if response.is_error:
-                        raise ProviderUnavailable(
-                            f"Cloudflare Workers AI returned HTTP {response.status_code}: {response.text[:500]}"
+                            json=payload,
                         )
-                    try:
-                        envelope = response.json()
-                    except ValueError as exc:
-                        raise ProviderUnavailable("Cloudflare Workers AI returned invalid JSON.") from exc
-                    data = envelope.get("result", envelope) if isinstance(envelope, dict) else {}
-                    if not isinstance(data, dict):
-                        raise ProviderUnavailable("Cloudflare Workers AI returned an invalid response.")
+                        if response.is_error:
+                            raise ProviderUnavailable(
+                                f"Cloudflare Workers AI returned HTTP {response.status_code}: {response.text[:500]}"
+                            )
+                        try:
+                            envelope = response.json()
+                        except ValueError as exc:
+                            raise ProviderUnavailable("Cloudflare Workers AI returned invalid JSON.") from exc
+                        data = envelope.get("result", envelope) if isinstance(envelope, dict) else {}
+                        if not isinstance(data, dict):
+                            raise ProviderUnavailable("Cloudflare Workers AI returned an invalid response.")
 
-                    usage = data.get("usage")
-                    if isinstance(usage, dict):
-                        usage_records.append(usage)
+                        usage = data.get("usage")
+                        if isinstance(usage, dict):
+                            usage_records.append(usage)
 
-                    if api_family == "responses":
-                        output = _extract_responses_text(data)
-                        finish_reason = data.get("status")
-                    else:
-                        choices = data.get("choices", [])
+                        function_calls = []
+                        if api_family == "responses":
+                            response_items = data.get("output", [])
+                            if isinstance(response_items, list):
+                                function_calls = [
+                                    item for item in response_items
+                                    if isinstance(item, dict) and item.get("type") == "function_call"
+                                ]
+                            if function_calls and tools_available:
+                                tool_outputs = []
+                                for call in function_calls:
+                                    if attempt_tool_calls >= MAX_AGENT_TOOL_CALLS:
+                                        tool_limit_reached = True
+                                        break
+                                    name = str(call.get("name", ""))
+                                    call_id = call.get("call_id")
+                                    arguments = call.get("arguments", "")
+                                    if not isinstance(call_id, str) or not call_id:
+                                        raise ProviderUnavailable(
+                                            "Model returned a tool call without a valid call identifier."
+                                        )
+                                    tool_result = execute_agent_tool(name, arguments)
+                                    tool_outputs.append({
+                                        "type": "function_call_output",
+                                        "call_id": call_id,
+                                        "output": tool_result,
+                                    })
+                                    attempt_tool_calls += 1
+                                    tool_calls_total += 1
+                                    if (
+                                        name in {"calculator", "project_plan", "get_capabilities"}
+                                        and name not in tools_used
+                                    ):
+                                        tools_used.append(name)
+
+                                # Responses API requires the assistant function-call item followed
+                                # by the matching function_call_output item in the next input.
+                                base_input.extend(function_calls[:len(tool_outputs)])
+                                base_input.extend(tool_outputs)
+                                if attempt_tool_calls >= MAX_AGENT_TOOL_CALLS:
+                                    tool_limit_reached = True
+                                continue
+
+                            output = _extract_responses_text(data)
+                            finish_reason = data.get("status")
+                        else:
+                            choices = data.get("choices", [])
+                            output = ""
+                            finish_reason = None
+                            if choices and isinstance(choices[0], dict):
+                                choice = choices[0]
+                                message = choice.get("message", {})
+                                if isinstance(message, dict) and isinstance(message.get("content"), str):
+                                    output = message["content"].strip()
+                                finish_reason = choice.get("finish_reason")
+
+                        incomplete = finish_reason in {"incomplete", "failed", "length"}
+                        if output and not incomplete:
+                            applied_effort = attempt_effort
+                            break
+
+                        details = data.get("incomplete_details") or data.get("error")
+                        errors = envelope.get("errors", []) if isinstance(envelope, dict) else []
+                        provider_detail = "; ".join(
+                            str(item.get("message", "")) for item in errors if isinstance(item, dict)
+                        )
+                        last_detail = str(details or provider_detail or finish_reason or "no visible answer")
                         output = ""
-                        finish_reason = None
-                        if choices and isinstance(choices[0], dict):
-                            choice = choices[0]
-                            message = choice.get("message", {})
-                            if isinstance(message, dict) and isinstance(message.get("content"), str):
-                                output = message["content"].strip()
-                            finish_reason = choice.get("finish_reason")
-
-                    incomplete = finish_reason in {"incomplete", "failed", "length"}
-                    if output and not incomplete:
                         applied_effort = attempt_effort
                         break
 
-                    details = data.get("incomplete_details") or data.get("error")
-                    errors = envelope.get("errors", []) if isinstance(envelope, dict) else []
-                    provider_detail = "; ".join(
-                        str(item.get("message", "")) for item in errors if isinstance(item, dict)
-                    )
-                    last_detail = str(details or provider_detail or finish_reason or "no visible answer")
-                    output = ""
-                    applied_effort = attempt_effort
+                    if output:
+                        break
         except httpx.TimeoutException as exc:
             raise ProviderUnavailable("Cloudflare model request timed out; try a shorter prompt.") from exc
         except httpx.RequestError as exc:
@@ -456,6 +529,13 @@ class ModelGateway:
             "response_complete": True,
             "vision_route": has_images,
         }
+        if tools_enabled:
+            metadata.update({
+                "tool_calls": tool_calls_total,
+                "tools_used": tools_used,
+                "tool_limit_reached": tool_limit_reached,
+                "agent_tool_execution": True,
+            })
         if len(usage_records) > 1:
             metadata["attempt_usage"] = usage_records
         return output, str(data.get("model") or selected_model), metadata
@@ -472,7 +552,7 @@ class ModelGateway:
         if self.settings.cloudflare_account_id and self.settings.cloudflare_api_token:
             # In agent mode the model may plan, but the direct REST adapter does not execute tools.
             return await self._cloudflare_rest(
-                messages, model, reasoning_effort, max_output_tokens
+                messages, model, reasoning_effort, max_output_tokens, agent_mode=agent_mode
             )
         if not self.settings.cloudflare_ai_api_key:
             raise ProviderUnavailable("Cloudflare Workers AI credentials are not configured")
