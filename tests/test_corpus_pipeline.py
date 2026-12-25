@@ -169,7 +169,7 @@ def test_hf_dataset_ingestion_rejects_pending_source(tmp_path: Path):
         }],
     }), encoding="utf-8")
     with pytest.raises(KeyError, match="absent from approved registry"):
-        require_source(registry_path, "candidate", "cc-by-4.0", "owner/dataset")
+        require_source(registry_path, "candidate", "cc-by-4.0", "owner/dataset", "a" * 40)
 
 
 def test_hf_dataset_ingestion_requires_exact_repository_and_license(tmp_path: Path):
@@ -184,6 +184,8 @@ def test_hf_dataset_ingestion_requires_exact_repository_and_license(tmp_path: Pa
         }],
     }), encoding="utf-8")
     require_source(registry_path, "approved", "cc-by-4.0", "owner/dataset", "a" * 40)
+    with pytest.raises(PermissionError, match="revision is not explicitly approved"):
+        require_source(registry_path, "approved", "cc-by-4.0", "owner/dataset", "b" * 40)
     with pytest.raises(ValueError, match="license does not match"):
         require_source(registry_path, "approved", "mit", "owner/dataset", "a" * 40)
     with pytest.raises(ValueError, match="repository does not match"):
