@@ -734,7 +734,7 @@ async def test_auto_routing_prefers_configured_jagx_owned_checkpoint(monkeypatch
     assert output == "JagX-owned model response"
     assert provider == "jagx_model"
     assert model == "jagwax/JagX-Seed-Model"
-    assert metadata["owned_checkpoint"] is True
+    assert metadata["owned_model_endpoint"] is True
     sent = JagXClient.requests[0]
     assert sent["url"] == "https://inference.example.test/v1/chat/completions"
     assert sent["headers"]["Authorization"] == "Bearer test-owned-model-secret"
@@ -798,6 +798,6 @@ async def test_agent_auto_routing_prefers_owned_jagx_model_when_available(monkey
     assert output == "I can prepare a task plan."
     assert provider == "jagx_model"
     assert model == "jagwax/JagX-Seed-Model"
-    assert metadata["owned_checkpoint"] is True
+    assert metadata["owned_model_endpoint"] is True
     assert len(JagXClient.requests) == 1
     assert JagXClient.requests[0]["url"] == "https://inference.example.test/v1/chat/completions"
