@@ -35,7 +35,7 @@ class TokenBlockDataset(Dataset):
             raise ValueError("sequence_length must be greater than one")
         if not path.is_file() or path.stat().st_size % 4:
             raise ValueError(f"missing or invalid uint32 token stream: {path}")
-        self.tokens = np.memmap(path, dtype=np.uint32, mode="r")
+        self.tokens = np.memmap(path, dtype="<u2", mode="r")
         self.sequence_length = sequence_length
         self.available_tokens = int(len(self.tokens))
         blocks = (self.available_tokens - 1) // sequence_length
@@ -77,8 +77,8 @@ def load_packing_manifest(data_dir: Path, tokenizer_dir: Path) -> dict[str, Any]
     actual_hash = hashlib.sha256(tokenizer_path.read_bytes()).hexdigest()
     if manifest.get("tokenizer_sha256") != actual_hash:
         raise RuntimeError("Token streams were packed with a different tokenizer.")
-    if manifest.get("dtype") != "uint32":
-        raise RuntimeError("Expected uint32 token streams.")
+    if manifest.get("dtype") != "uint16_le":
+        raise RuntimeError("Expected little-endian uint16 token streams.")
     files = manifest.get("files")
     if not isinstance(files, dict) or any(split not in files for split in ("train", "validation", "test")):
         raise RuntimeError("Packing manifest must contain train, validation and test files.")
