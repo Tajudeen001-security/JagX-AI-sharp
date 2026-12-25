@@ -45,8 +45,12 @@ class Settings(BaseSettings):
     cloudflare_account_id: str = Field(default="", validation_alias="CLOUDFLARE_ACCOUNT_ID")
     cloudflare_api_token: str = Field(default="", validation_alias="CLOUDFLARE_API_TOKEN")
     cloudflare_ai_model: str = Field(
-        default="@cf/qwen/qwen3.8-27b",
+        default="@cf/openai/gpt-oss-120b",
         validation_alias="CLOUDFLARE_AI_MODEL",
+    )
+    cloudflare_vision_model: str = Field(
+        default="@cf/qwen/qwen3.8-27b",
+        validation_alias="CLOUDFLARE_VISION_MODEL",
     )
 
     # Optional legacy Worker bridge; direct Workers AI REST is preferred on Vercel.
@@ -85,6 +89,13 @@ class Settings(BaseSettings):
     def validate_cloudflare_model(cls, value: str) -> str:
         if not re.fullmatch(r"@cf/[a-z0-9-]+/[a-z0-9_.-]+", value.strip()):
             raise ValueError("cloudflare_ai_model must be a valid pinned @cf model identifier")
+        return value.strip()
+
+    @field_validator("cloudflare_vision_model")
+    @classmethod
+    def validate_cloudflare_vision_model(cls, value: str) -> str:
+        if not re.fullmatch(r"@cf/[a-z0-9-]+/[a-z0-9_.-]+", value.strip()):
+            raise ValueError("cloudflare_vision_model must be a valid pinned @cf model identifier")
         return value.strip()
 
 
