@@ -13,7 +13,6 @@ from typing import Any
 
 import httpx
 
-
 ROOT = Path(__file__).resolve().parents[1]
 DEFAULT_TASKS = ROOT / "evals" / "tasks.json"
 
