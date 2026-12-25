@@ -5,7 +5,7 @@ import argparse
 import hashlib
 import json
 from pathlib import Path
-from typing import Iterator
+from collections.abc import Iterator
 
 
 def train_texts(path: Path) -> Iterator[str]:
