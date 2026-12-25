@@ -4,7 +4,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field, field_validator, model_validator
 
-ProviderName = Literal["auto", "openai", "anthropic", "xai", "qwen_local", "cloudflare"]
+ProviderName = Literal["auto", "jagx_model", "openai", "anthropic", "xai", "qwen_local", "cloudflare"]
 MessagePart = dict[str, Any]
 
 
