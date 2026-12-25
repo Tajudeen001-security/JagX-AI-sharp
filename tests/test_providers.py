@@ -256,11 +256,9 @@ async def test_agent_mode_can_plan_without_claiming_direct_rest_tool_execution(m
             return {
                 "success": True,
                 "result": {
-                    "model": "@cf/qwen/qwen3.8-27b",
-                    "choices": [{
-                        "message": {"role": "assistant", "content": "Here is a verified task plan."},
-                        "finish_reason": "stop",
-                    }],
+                    "model": "@cf/openai/gpt-oss-120b",
+                    "status": "completed",
+                    "output_text": "Here is a verified task plan.",
                 },
                 "errors": [],
             }
@@ -289,8 +287,9 @@ async def test_agent_mode_can_plan_without_claiming_direct_rest_tool_execution(m
 
     assert output == "Here is a verified task plan."
     assert provider == "cloudflare"
-    assert model == "@cf/qwen/qwen3.8-27b"
+    assert model == "@cf/openai/gpt-oss-120b"
     assert metadata["transport"] == "cloudflare_workers_ai_rest"
+    assert metadata["api_family"] == "responses"
     assert metadata.get("tool_calls") is None
 
 
