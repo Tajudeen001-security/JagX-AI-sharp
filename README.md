@@ -121,7 +121,7 @@ See:
 - Hugging Face Jobs runbook: training/HF-JOBS-RUNBOOK.md
 - Zero-budget compute access plan: docs/ZERO-BUDGET-COMPUTE-ACCESS.md
 - Research compute concept note: docs/RESEARCH-COMPUTE-CONCEPT-NOTE.md
-- Free Kaggle GPU notebook: training/kaggle/JagX-Seed-Free-GPU.ipynb
+- Free Kaggle GPU notebook: training/kaggle/JagX-Seed-Kaggle-GPU.ipynb
 - Connect Kaggle to ChatGPT: docs/KAGGLE-CHATGPT-CONNECTION.md
 - Architecture: docs/ARCHITECTURE.md
 - Safety boundaries: docs/SAFETY-BOUNDARIES.md
