@@ -54,6 +54,29 @@ The source registry intentionally contains no approved third-party corpora yet. 
 
 The seed corpus in `train_from_scratch.py` is not representative of the final corpus. Do not scale it by repeating arithmetic prompts or paraphrasing the same tiny dataset. Build broad, high-quality source-reviewed data across reasoning, STEM, programming, code repositories, cybersecurity, technical documentation, business, research, education, African languages, tool use and embodied AI.
 
+## Ingest a pinned Hugging Face text dataset
+
+Only a repository added to the approved `sources` list in `training/data-sources.json` can be ingested. Candidate datasets listed under `pending_source_candidates` are deliberately blocked. Pin a full 40-character dataset commit SHA and use a known text column:
+
+~~~bash
+python -m training.ingest_hf_text \
+  --repository owner/dataset \
+  --revision <40-character-commit-sha> \
+  --source-id <approved-source-id> \
+  --license <exact-approved-license> \
+  --config <dataset-config> \
+  --source-split train \
+  --split train \
+  --text-column text \
+  --language en \
+  --domain general \
+  --output quarantine/source-train.jsonl
+~~~
+
+The ingester streams rather than downloading the entire dataset into RAM. It writes records into quarantine: content review and privacy flags remain unresolved, so `prepare_corpus` will reject the output until those reviews are completed. Do not set review flags to true merely to make a job run.
+
+See [DATASET-SOURCING-PLAN.md](DATASET-SOURCING-PLAN.md) for inspected candidates, dataset-card licenses, usage restrictions and why every third-party source is still pending.
+
 ## Build a new tokenizer
 
 Only the accepted training split is used to learn the tokenizer. Validation/test data are excluded to avoid evaluation leakage.
