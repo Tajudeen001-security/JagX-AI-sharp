@@ -14,19 +14,22 @@
     "max_position_embeddings": 8192,
     "hidden_act": "silu",
     "rms_norm_eps": 0.00001,
-    "rope_theta": 500000.0,
+    "rope_theta": 500000,
     "tie_word_embeddings": false,
     "attention_bias": false,
     "mlp_bias": false
   },
   "training": {
-    "target_tokens": 200000000000,
+    "target_tokens": 202676060160,
     "tokens_per_parameter_illustrative": 20,
     "sequence_length": 8192,
     "precision": "bfloat16",
     "optimizer": "AdamW",
     "checkpointing": "sharded resumable checkpoints",
-    "parallelism": ["FSDP_or_DeepSpeed_ZeRO_3", "tensor_parallelism_if_required"],
+    "parallelism": [
+      "FSDP_or_DeepSpeed_ZeRO_3",
+      "tensor_parallelism_if_required"
+    ],
     "gradient_checkpointing": true,
     "flash_attention": "optional_after_correctness_and_hardware_validation"
   },
