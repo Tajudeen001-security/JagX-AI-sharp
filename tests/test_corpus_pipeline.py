@@ -202,7 +202,7 @@ def test_hf_ingestion_records_remain_quarantined():
     metadata = quarantine_metadata(
         "source", "doc", "cc-by-4.0", "yo", "speech", "train"
     )
-    assert metadata["rights_confirmed"] is True
+    assert metadata["rights_confirmed"] is False
     assert metadata["reviewed"] is False
     assert metadata["privacy_reviewed"] is False
     assert metadata["contains_personal_data"] is None
