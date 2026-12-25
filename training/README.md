@@ -102,6 +102,21 @@ python -m training.pack_tokens \
 
 This produces memory-mappable little-endian uint16 train/validation/test streams plus a manifest containing exact token counts and tokenizer hash. Since the vocabulary has 65,536 entries, IDs 0–65,535 fit in 16 bits, halving storage and disk bandwidth compared with uint32. The trainer rejects streams packed with a different tokenizer.
 
+## CPU-only artifact preflight (run before reserving GPUs)
+
+After corpus preparation, tokenizer creation and token packing, verify all manifests and files without a GPU:
+
+~~~bash
+python -m training.preflight \
+  --config training/configs/jagx-10b-proposal.json \
+  --tokenizer-dir artifacts/jagx-tokenizer \
+  --data-dir artifacts/jagx-token-streams \
+  --corpus-manifest results/pretraining-manifest.json \
+  --report results/training-preflight.json
+~~~
+
+This checks the exact parameter count, approved corpus manifest, three-way document counts, tokenizer hash/vocabulary, uint16 stream sizes and complete training token budget. A passing report means only that the data artifacts match; a multi-GPU hardware smoke test, throughput profile, checkpoint/restart validation and independent review are still mandatory.
+
 ## Distributed 10B pretraining
 
 The experimental trainer requires Linux, CUDA, BF16-capable GPUs, and at least four GPUs by default. It creates the model from `LlamaConfig` with random weights; it does not call `from_pretrained()`.
