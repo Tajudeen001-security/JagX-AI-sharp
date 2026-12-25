@@ -337,7 +337,7 @@ async def test_cloudflare_direct_text_uses_gpt_oss_responses_api(monkeypatch):
     assert metadata["api_family"] == "responses"
     assert metadata["vision_route"] is False
     assert metadata["reasoning_effort_requested"] == "high"
-    assert metadata["reasoning_effort_applied"] == "high"
+    assert metadata["reasoning_effort_applied"] == "medium"
     sent = DirectCloudflareClient.requests[0]
     assert sent["url"] == (
         "https://api.cloudflare.com/client/v4/accounts/test-account-id/"
@@ -347,7 +347,7 @@ async def test_cloudflare_direct_text_uses_gpt_oss_responses_api(monkeypatch):
     assert sent["json"]["input"][0] == {
         "role": "system", "content": "You are JagX AI Sharp."
     }
-    assert sent["json"]["reasoning"] == {"effort": "high"}
+    assert sent["json"]["reasoning"] == {"effort": "medium"}
     assert sent["json"]["max_output_tokens"] == 8192
     assert sent["json"]["store"] is False
 
