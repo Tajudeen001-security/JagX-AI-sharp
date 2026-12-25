@@ -314,113 +314,150 @@ class ModelGateway:
 
         max_tokens = min(max_output_tokens, 8192)
         if selected_model == "@cf/openai/gpt-oss-120b":
-            # GPT-OSS uses the Responses API, which keeps its private reasoning separate
-            # from the final answer. Never return reasoning content to clients.
             # High reasoning exhausted the output budget in live coding checks.
             # Medium is the strongest setting currently verified to return complete text.
-            applied_effort = "low" if reasoning_effort == "low" else "medium"
-            payload = {
-                "input": [
-                    {"role": item.role, "content": _as_responses_content(item.content)}
-                    for item in messages
-                ],
-                "reasoning": {"effort": applied_effort},
-                "max_output_tokens": max_tokens,
-                "store": False,
-                "stream": False,
-            }
+            initial_effort = "low" if reasoning_effort == "low" else "medium"
             api_family = "responses"
         else:
             # Qwen is retained for image understanding. xhigh can consume the whole
-            # budget in the hidden reasoning channel, so high/xhigh map to medium here.
-            applied_effort = "low" if reasoning_effort == "low" else "medium"
-            payload = {
-                "messages": [
-                    {"role": item.role, "content": _as_chat_completions_content(item.content)}
-                    for item in messages
-                ],
-                "max_tokens": max_tokens,
-                "temperature": 0.7,
-                "reasoning_effort": applied_effort,
-                "chat_template_kwargs": {
-                    "enable_thinking": True,
-                    "clear_thinking": True,
-                },
-                "store": False,
-                "stream": False,
-            }
+            # budget in its private reasoning channel, so high/xhigh map to medium.
+            initial_effort = "low" if reasoning_effort == "low" else "medium"
             api_family = "chat_completions"
+
+        attempt_efforts = [initial_effort]
+        if initial_effort != "low":
+            attempt_efforts.append("low")
 
         url = (
             "https://api.cloudflare.com/client/v4/accounts/"
             f"{account_id}/ai/run/{selected_model}"
         )
+        usage_records: list[dict[str, Any]] = []
+        data: dict[str, Any] = {}
+        output = ""
+        finish_reason: str | None = None
+        applied_effort = initial_effort
+        last_detail = "no visible answer"
+
         try:
             async with httpx.AsyncClient(timeout=self.settings.request_timeout_seconds) as client:
-                response = await client.post(
-                    url,
-                    headers={
-                        "Authorization": f"Bearer {api_token}",
-                        "Content-Type": "application/json",
-                    },
-                    json=payload,
-                )
+                for attempt_effort in attempt_efforts:
+                    if api_family == "responses":
+                        payload = {
+                            "input": [
+                                {"role": item.role, "content": _as_responses_content(item.content)}
+                                for item in messages
+                            ],
+                            "reasoning": {"effort": attempt_effort},
+                            "max_output_tokens": max_tokens,
+                            "store": False,
+                            "stream": False,
+                        }
+                    else:
+                        payload = {
+                            "messages": [
+                                {"role": item.role, "content": _as_chat_completions_content(item.content)}
+                                for item in messages
+                            ],
+                            "max_tokens": max_tokens,
+                            "temperature": 0.7,
+                            "reasoning_effort": attempt_effort,
+                            "chat_template_kwargs": {
+                                "enable_thinking": True,
+                                "clear_thinking": True,
+                            },
+                            "store": False,
+                            "stream": False,
+                        }
+
+                    response = await client.post(
+                        url,
+                        headers={
+                            "Authorization": f"Bearer {api_token}",
+                            "Content-Type": "application/json",
+                        },
+                        json=payload,
+                    )
+                    if response.is_error:
+                        raise ProviderUnavailable(
+                            f"Cloudflare Workers AI returned HTTP {response.status_code}: {response.text[:500]}"
+                        )
+                    try:
+                        envelope = response.json()
+                    except ValueError as exc:
+                        raise ProviderUnavailable("Cloudflare Workers AI returned invalid JSON.") from exc
+                    data = envelope.get("result", envelope) if isinstance(envelope, dict) else {}
+                    if not isinstance(data, dict):
+                        raise ProviderUnavailable("Cloudflare Workers AI returned an invalid response.")
+
+                    usage = data.get("usage")
+                    if isinstance(usage, dict):
+                        usage_records.append(usage)
+
+                    if api_family == "responses":
+                        output = _extract_responses_text(data)
+                        finish_reason = data.get("status")
+                    else:
+                        choices = data.get("choices", [])
+                        output = ""
+                        finish_reason = None
+                        if choices and isinstance(choices[0], dict):
+                            choice = choices[0]
+                            message = choice.get("message", {})
+                            if isinstance(message, dict) and isinstance(message.get("content"), str):
+                                output = message["content"].strip()
+                            finish_reason = choice.get("finish_reason")
+
+                    incomplete = finish_reason in {"incomplete", "failed", "length"}
+                    if output and not incomplete:
+                        applied_effort = attempt_effort
+                        break
+
+                    details = data.get("incomplete_details") or data.get("error")
+                    errors = envelope.get("errors", []) if isinstance(envelope, dict) else []
+                    provider_detail = "; ".join(
+                        str(item.get("message", "")) for item in errors if isinstance(item, dict)
+                    )
+                    last_detail = str(details or provider_detail or finish_reason or "no visible answer")
+                    output = ""
+                    applied_effort = attempt_effort
         except httpx.TimeoutException as exc:
             raise ProviderUnavailable("Cloudflare model request timed out; try a shorter prompt.") from exc
         except httpx.RequestError as exc:
             raise ProviderUnavailable("Cloudflare model could not be reached; retry shortly.") from exc
 
-        if response.is_error:
+        if not output:
             raise ProviderUnavailable(
-                f"Cloudflare Workers AI returned HTTP {response.status_code}: {response.text[:500]}"
+                f"Cloudflare Workers AI could not produce a complete visible answer ({last_detail[:300]}). "
+                "Try a shorter prompt or a lower reasoning setting."
             )
-        try:
-            envelope = response.json()
-        except ValueError as exc:
-            raise ProviderUnavailable("Cloudflare Workers AI returned invalid JSON.") from exc
-        data = envelope.get("result", envelope) if isinstance(envelope, dict) else {}
-        if not isinstance(data, dict):
-            raise ProviderUnavailable("Cloudflare Workers AI returned an invalid response.")
 
-        if api_family == "responses":
-            output = _extract_responses_text(data)
-            finish_reason = data.get("status")
-        else:
-            choices = data.get("choices", [])
-            output = ""
-            finish_reason = None
-            if choices and isinstance(choices[0], dict):
-                choice = choices[0]
-                message = choice.get("message", {})
-                if isinstance(message, dict) and isinstance(message.get("content"), str):
-                    output = message["content"].strip()
-                finish_reason = choice.get("finish_reason")
-
-        incomplete = finish_reason in {"incomplete", "failed", "length"}
-        if not output or incomplete:
-            details = data.get("incomplete_details") or data.get("error")
-            errors = envelope.get("errors", []) if isinstance(envelope, dict) else []
-            provider_detail = "; ".join(
-                str(item.get("message", "")) for item in errors if isinstance(item, dict)
-            )
-            detail = str(details or provider_detail or finish_reason or "no visible answer")
-            reason = "an incomplete or truncated response" if incomplete else "no visible assistant text"
-            raise ProviderUnavailable(
-                f"Cloudflare Workers AI returned {reason} ({detail[:300]}). "
-                "Try a shorter prompt or lower reasoning effort."
-            )
+        usage_summary: dict[str, Any] = {}
+        for key in (
+            "input_tokens", "output_tokens", "prompt_tokens",
+            "completion_tokens", "total_tokens", "neurons",
+        ):
+            values = [
+                record[key] for record in usage_records
+                if isinstance(record.get(key), (int, float))
+            ]
+            if values:
+                usage_summary[key] = sum(values)
 
         metadata = {
-            "usage": data.get("usage"),
+            "usage": usage_summary or (usage_records[-1] if usage_records else None),
             "finish_reason": finish_reason,
-            "response_complete": True,
             "request_id": data.get("id"),
             "transport": "cloudflare_workers_ai_rest",
             "api_family": api_family,
             "reasoning_effort_requested": reasoning_effort,
             "reasoning_effort_applied": applied_effort,
+            "reasoning_fallback_used": applied_effort != initial_effort,
+            "response_complete": True,
             "vision_route": has_images,
         }
+        if len(usage_records) > 1:
+            metadata["attempt_usage"] = usage_records
         return output, str(data.get("model") or selected_model), metadata
 
     async def _cloudflare(
