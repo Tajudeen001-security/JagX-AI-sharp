@@ -88,11 +88,13 @@ The production API uses two pinned Cloudflare Workers AI routes. General text, c
 
 The routing choice is modality-aware: Qwen handles image payloads; GPT-OSS handles text-only requests. The API reports the selected provider/model and the reasoning effort actually applied. Agent mode uses a small server-side allowlist: calculator, project-plan scaffold, and capability lookup. These tools do not access files, shells, the web, deployments, accounts, or devices. Project plans are proposals only; no files are created or changes applied. Live research still requires a configured retrieval key.
 
-## Self-hosted open-weight model
+## JagX-owned model and independent training
 
-The gateway can route requests to a separately deployed Qwen4 endpoint using the OpenAI-compatible Chat Completions API. The initial recommended base is [Qwen4-35B-A3B](https://huggingface.co/Qwen/Qwen4-35B-A3B), an Apache-2.0 multimodal MoE checkpoint. The model card documents 35B total parameters, about 3B active per token, image/video input, and compatibility with vLLM/SGLang. Its BF16 weights are about 56.8 GB before runtime/KV-cache overhead; a production server needs substantial GPU memory. No model weights are bundled here and no GPU service is started automatically.
+JagX now has a separate scratch-training pipeline in `training/`. Its first experiment trains a small causal language model from random initialization, trains a new tokenizer on a JagX-authored seed corpus, evaluates on a held-out split, and uploads the model and dataset to private Hugging Face repositories. It does not download or load a pretrained model checkpoint. This is a pipeline-validation seed model, not a capable general-purpose replacement.
 
-Set `JAGX_QWEN_LOCAL_ENABLED=true`, choose `JAGX_DEFAULT_PROVIDER=qwen_local`, and configure the three `JAGX_QWEN_LOCAL_*` connection variables. For the launch notes, see `docs/SELF_HOSTED-QWEN.md`.
+The API includes a private, OpenAI-compatible endpoint adapter for the JagX-owned checkpoint. It is deliberately disabled until a trained checkpoint is deployed behind an endpoint and configured with `JAGX_OWN_MODEL_ENABLED=true`, `JAGX_OWN_MODEL_BASE_URL`, `JAGX_OWN_MODEL_API_KEY`, and `JAGX_OWN_MODEL_ID`. When configured, automatic text routing prefers this JagX endpoint. The first seed model is text-only, so image requests continue to use a configured vision route. Agent mode keeps its bounded server-side tools.
+
+The older self-hosted Qwen route remains an optional external open-weight route; it is not the JagX-owned model. The independent training roadmap and limitations are documented in `training/README.md`. A useful 2B model needs substantially more licensed data, compute, independent evaluation, and safety testing than the initial experiment.
 
 ## Not implemented yet
 
