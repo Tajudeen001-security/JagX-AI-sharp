@@ -38,3 +38,19 @@ This project will not implement autonomous weapon control, target selection, fir
 - Keep sensitive data out of prompts and logs unless necessary and authorized.
 - Require human review in medical, legal, financial, public-safety, and other high-impact contexts.
 - Test prompt injection and tool misuse at every integration boundary.
+
+
+## Embodied AI and robot integration requirements
+
+Any robot or vehicle integration must use a layered controller. The language model may interpret instructions, summarize sensor observations, choose from approved skills and monitor outcomes. A separate deterministic controller must own motor loops, braking, steering, joint control, flight stabilization, collision constraints and emergency stopping.
+
+Before hardware is connected:
+- Maintain a signed hardware capability manifest, device identity, firmware/model versions and calibrated sensor inventory.
+- Use typed skill/action APIs with preconditions, bounded workspace, speed/force/torque/time limits, expiry and abort state. Reject raw, arbitrary actuator commands.
+- Use independent watchdogs and emergency stop, geofencing, collision prevention, safe stop on stale/conflicting sensors and a human override.
+- Conduct simulation, hardware-in-the-loop tests, supervised trials and independent hazard review for the specific robot and environment.
+- Require explicit operator authorization for each device/session and separate approvals for higher-risk tasks.
+- Log observation provenance, planned actions, approved actions, controller outcomes, interventions and faults.
+- Never allow an agent, prompt, tool result or downloaded skill to modify safety limits or disable safety systems.
+
+For drones, vehicles, humanoids and industrial machinery, use only lawful civilian research and deployments under applicable regulation. No weaponization, autonomous targeting or lethal decision automation.
