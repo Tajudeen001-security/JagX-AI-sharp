@@ -6,6 +6,7 @@ import pytest
 from training.count_parameters import count_parameters
 from training.estimate_compute import estimate
 from training.prepare_corpus import prepare_corpus, validate_record
+from training.ingest_hf_text import quarantine_metadata, require_source, stable_document_id
 
 
 def registry():
@@ -149,3 +150,60 @@ def test_compute_estimate_matches_exact_10b_configuration():
     assert result["tokens_per_parameter"] == 20
     assert round(result["estimated_wall_clock_days"]) == 114
     assert 54_000 < result["estimated_compute_cost_usd"] < 55_000
+
+
+def test_hf_dataset_ingestion_rejects_pending_source(tmp_path: Path):
+    registry_path = tmp_path / "registry.json"
+    registry_path.write_text(json.dumps({
+        "sources": [],
+        "pending_source_candidates": [{
+            "source_id": "candidate",
+            "repository": "owner/dataset",
+            "license": "cc-by-4.0",
+            "status": "pending",
+        }],
+    }), encoding="utf-8")
+    with pytest.raises(KeyError, match="absent from approved registry"):
+        require_source(registry_path, "candidate", "cc-by-4.0", "owner/dataset")
+
+
+def test_hf_dataset_ingestion_requires_exact_repository_and_license(tmp_path: Path):
+    registry_path = tmp_path / "registry.json"
+    registry_path.write_text(json.dumps({
+        "sources": [{
+            "source_id": "approved",
+            "repository": "owner/dataset",
+            "license": "cc-by-4.0",
+            "status": "approved",
+        }],
+    }), encoding="utf-8")
+    require_source(registry_path, "approved", "cc-by-4.0", "owner/dataset")
+    with pytest.raises(ValueError, match="license does not match"):
+        require_source(registry_path, "approved", "mit", "owner/dataset")
+    with pytest.raises(ValueError, match="repository does not match"):
+        require_source(registry_path, "approved", "cc-by-4.0", "owner/other")
+
+
+def test_hf_ingestion_document_ids_are_revision_pinned():
+    row_data = {"id": "doc-123"}
+    first = stable_document_id("source", "a" * 40, "yor", "train", row_data, "text")
+    repeat = stable_document_id("source", "a" * 40, "yor", "train", row_data, "text")
+    changed = stable_document_id("source", "b" * 40, "yor", "train", row_data, "text")
+    assert first == repeat
+    assert first != changed
+
+
+def test_hf_ingestion_records_remain_quarantined():
+    metadata = quarantine_metadata(
+        "source", "doc", "cc-by-4.0", "yo", "speech", "train"
+    )
+    assert metadata["rights_confirmed"] is True
+    assert metadata["reviewed"] is False
+    assert metadata["privacy_reviewed"] is False
+    assert metadata["contains_personal_data"] is None
+    assert metadata["contains_secrets"] is None
+    assert metadata["consent_missing"] is None
+    with pytest.raises(ValueError, match="reviewed must be true"):
+        validate_record({"text": "A sufficiently long sample text for quarantine review testing.", "metadata": metadata}, 1,
+                        {"source": {"source_id": "source", "license": "cc-by-4.0", "status": "approved"}},
+                        {"cc-by-4.0"})
