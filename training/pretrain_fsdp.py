@@ -37,7 +37,7 @@ class TokenBlockDataset(Dataset):
             raise ValueError(f"missing or invalid uint32 token stream: {path}")
         self.tokens = np.memmap(path, dtype="<u2", mode="r")
         self.sequence_length = sequence_length
-        self.available_tokens = int(len(self.tokens))
+        self.available_tokens = len(self.tokens)
         blocks = (self.available_tokens - 1) // sequence_length
         self.length = min(blocks, max_samples) if max_samples is not None else blocks
         if self.length <= 0:
