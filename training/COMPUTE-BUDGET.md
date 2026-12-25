@@ -1,55 +1,47 @@
 # JagX training compute and budget
 
-Last reviewed: 2026-12-25. Hardware figures below were read from the connected Hugging Face Jobs hardware catalog during this review; availability and prices can change.
+Last reviewed: 2026-12-25. Hugging Face hardware prices and availability below were read from its live Jobs catalog during this session; they can change and are not reservations.
 
 ## A. Current blockers
 
-- Hugging Face Jobs require a positive compute-credit balance. Jobs bill by the minute when Starting or Running; the build phase is not billed.
-- The connected account is Free/non-PRO, no active Jobs were returned, and earlier Job requests received HTTP 402.
-- The connected OAuth scope does not expose billing-write, and the current account balance could not be read through the available connection.
-- No paid job was started in this review; no compute spend was incurred.
-- Hugging Face Community GPU grants are for Spaces (public inference/demo apps), not a free multi-GPU training allocation for Jobs. They may help with a public JagX demo later, but they are not the 10B pretraining solution.
+- Hugging Face Jobs require a positive compute-credit balance. Jobs bill by the minute when Starting or Running; build time is not billed.
+- The connected account is Free/non-PRO, has no active Jobs, and previous Job attempts returned HTTP 402.
+- The connected OAuth scope does not expose billing-write; the current balance could not be read through the available connection.
+- No paid job was started in this session, and no compute spend was incurred.
+- Hugging Face Community GPU grants are for eligible public Spaces and demos, not a free multi-GPU Jobs training allocation. They may help with a later demo but are not the 10B pretraining solution.
 
 Official references:
-- [Hugging Face Jobs pricing and billing](https://huggingface.co/docs/hub/jobs-pricing)
-- [Hugging Face GPU Spaces and community grants](https://huggingface.co/docs/hub/spaces-gpus)
-- [AWS Cloud Credits for Research](https://aws.amazon.com/grants/)
+- https://huggingface.co/docs/hub/jobs-pricing
+- https://huggingface.co/docs/hub/spaces-gpus
 
-## B. Pipeline smoke-test cost
+## B. Small pipeline smoke test (not the 10B model)
 
-The current `training/train_from_scratch.py` script is a deliberately small pipeline check:
+The older `training/train_from_scratch.py` script:
 - 6 decoder layers, hidden size 384, 6 attention heads.
 - Vocabulary target 2,048 and sequence length 256.
-- Roughly 11.5 million parameters (depending on actual vocabulary).
-- 80 optimizer steps, per-device batch 4, gradient accumulation 4.
-- One T4-small, $0.40/hour (live Jobs catalog).
+- Approximately 11.5 million parameters.
+- 80 optimizer steps on one T4-small at $0.40/hour.
 
-A planned 20-minute timeout would cap the T4 GPU charge at about **$0.134** if the entire timeout were billable. This does not include optional storage or any additional services. The earlier 5–12 minute wall-time estimate was a planning guess, not a measured result.
+A 20-minute maximum timeout would cap GPU charges at approximately **$0.134**, assuming the full timeout is billable. This tests only tokenization/training/checkpoint/upload mechanics. It is not a quality baseline for a 10B model.
 
-A $5 top-up, if the user chooses to purchase it, is enough for this small pipeline test. It is not remotely enough for full 10B pretraining. Do not enable automatic recharge.
+A $5 top-up is more than sufficient for that small smoke test, but it is not a meaningful deposit towards the full 10B training. No top-up is required for the local CPU-based validation utilities.
 
-## C. 10B architecture and token plan
+## C. Exact 10B architecture and token plan
 
-Machine-readable proposal: `training/configs/jagx-10b-proposal.json`.
+Machine-readable config: `training/configs/jagx-10b-proposal.json`.
 
-The proposed Llama-style decoder has:
-- 44 layers, hidden size 4,096, MLP size 14,336.
-- 32 query heads and 8 key/value heads.
-- 65,536 vocabulary, 8,192 token context, untied embeddings/output head.
-- Calculated total: **10,133,803,008 parameters** (counted by the repository script).
+- 44-layer Llama-style decoder, hidden size 4,096, intermediate size 14,336.
+- 32 query heads, 8 key/value heads.
+- 65,536 vocabulary, 8,192 token context, untied embeddings and output head.
+- Exact parameter estimate: **10,133,803,008**.
+- Illustrative token target: 20 tokens per parameter = **202,676,060,160 tokens**.
+- Approximate dense-transformer compute using 6ND: **1.2323 × 10²² FLOPs**.
 
-An illustrative starting target of 20 training tokens per parameter is **about 202.7 billion tokens** for this precise parameter count. This is a planning heuristic, not a universal rule. More or fewer tokens may be justified by data quality, model size and measured validation performance.
+Twenty tokens per parameter is a planning heuristic, not a universal rule. The optimal token budget depends on data quality, objective, architecture, compute and evaluation results.
 
-Approximate dense-transformer pretraining FLOPs using 6ND:
+## D. Current HF Jobs GPU catalogue
 
-`6 × 10.1338B parameters × 202.676B tokens ≈ 1.23 × 10²² FLOPs`.
-
-Reproduce estimates with `training/estimate_compute.py`.
-
-## D. Live Hugging Face hardware options
-
-Selected current Jobs catalog observations:
-| Flavor | GPU memory | Hourly cluster price | Availability |
+| Flavor | GPU memory | Cluster hourly price | Availability at check |
 |---|---:|---:|---|
 | 4 × A100 | 320 GB | $10.00 | available |
 | 8 × A100 | 640 GB | $20.00 | low |
@@ -57,33 +49,40 @@ Selected current Jobs catalog observations:
 | 8 × H200 | 1,128 GB | $40.00 | available |
 | 4 × L4 | 96 GB | $3.80 | available |
 
-Availability can change; “available” does not reserve hardware or guarantee a future queue position. These are not necessarily equivalent compute architectures. Do not apply A100 throughput assumptions to H200, RTX PRO or L40S without checking the actual device specification and benchmarking the training stack.
+These hardware configurations are not interchangeable. A100 FLOP assumptions cannot be copied to H200 or RTX PRO without using their true hardware specifications and measuring the actual software stack. Availability can change while queueing and does not reserve an accelerator.
 
-For a simple A100 illustration using 312 BF16 TFLOP/s peak per GPU and the 6ND estimate:
-| Cluster | Sustained peak assumption | Idealized wall time | Compute-only cost |
+## E. Illustrative A100 compute-only scenario
+
+Assumptions: 10,133,803,008 parameters; 202,676,060,160 tokens; approximately 6ND FLOPs; 312 BF16 TFLOP/s peak per A100; sustained efficiency is a scenario, not measured JagX throughput.
+
+| Cluster | Assumed sustained efficiency | Estimated wall time | Compute-only cost |
 |---|---:|---:|---:|
-| 8 × A100 at $20/hour | 50% | about 111 days | about $53,000 |
-| 8 × A100 at $20/hour | 35% | about 159 days | about $76,000 |
-| 4 × A100 at $10/hour | 50% | about 222 days | about $53,000 |
-| 4 × A100 at $10/hour | 35% | about 318 days | about $76,000 |
+| 8 × A100, $20/hour | 50% | about 114 days | about $54,858 |
+| 8 × A100, $20/hour | 35% | about 163 days | about $78,368 |
+| 4 × A100, $10/hour | 50% | about 229 days | about $54,858 |
+| 4 × A100, $10/hour | 35% | about 327 days | about $78,368 |
 
-These are simplified compute-only scenarios assuming sustained peak efficiency and near-linear scaling. They exclude tokenization, storage, networking overhead, data processing, evaluation, post-training, engineering, failed runs, retries, inference hosting and safety validation. Real costs may be materially higher. Use a measured throughput benchmark before committing to a vendor or budget.
+At 8 A100s, the assumed scenarios represent about 21,943–31,347 accelerator-hours. At 4 A100s, the same accelerator-hours take roughly twice as long and have similar compute-only spend at the listed rate.
 
-## E. Funding and compute access strategy
+These estimates assume sustained peak efficiency and near-linear scaling. They exclude storage, tokenization, data processing, networking overhead, failed runs, checkpoint restart costs, evaluation, post-training, specialist multimodal models, inference hosting, engineering and safety validation. Real costs can be materially higher. Run measured throughput and memory profiling before approving any long job.
 
-1. **Do not try to train 10B on a T4 or a phone/CPU cluster.** Use small jobs only for pipeline tests.
-2. Prepare a reproducible public research artifact: dataset audit tool, model configuration, benchmark methodology, safety plan, small-scale run logs and public demo.
-3. Seek multi-GPU credits or donated compute through research institutions, academic collaborations, cloud startup/research programs and compute-donation partners.
-4. The AWS Cloud Credits for Research programme is global but currently defines eligible applicants as full-time faculty, full-time research staff or graduate/postgraduate/PhD students at accredited research institutions. Student awards may request up to $5,000; an official institution-issued email and AWS account are required. An undergraduate should not assume they qualify individually; a faculty-led institutional collaboration is the more realistic route to investigate.
-5. Hugging Face Community GPU grants support eligible public Spaces; they are useful for a later inference/demo deployment, not direct financing of a 10B Jobs pretraining run.
-6. Secure written credits, an approved budget ceiling, storage and restart plan before launching the full run.
+## F. Funding status and routes
 
-## F. Exclusions and release gates
+- **AISCA (AI Skills and Compute Africa):** its Cohort 4 compute-grant application deadline was 30 September 2026, so that application round has passed. Its current waitlist form remains visible and explicitly says it is a notification list, not a formal application. It includes Nigeria, an AI Innovator track, a Research Team track and a “Large — pre-training / large-scale (5,000+ GPU-hours)” compute-need category. Registering does not guarantee compute. Waitlist: https://form.jotform.com/261203278408050
+- **SGCI / STISA-2034:** the Nigeria-participating multilateral AI and digital technologies call closed on 25 September 2026. It required a consortium of a lead institution and two to four co-applicant institutions across eligible countries. Do not treat it as open now. Monitor future calls: https://sgciafrica.org/funding/
+- **AWS Cloud Credits for Research:** potential faculty/researcher-led route subject to the current eligibility rules and review. A student should not assume individual eligibility; investigate with an eligible faculty/research collaborator. The credit programme is not guaranteed and a $5,000-scale award would still be only partial support.
+- **NVIDIA Academic Grant Program:** the current programme page says it is not accepting new applications. Monitor rather than treating it as an available grant.
+- **Hugging Face Spaces grants:** may support public inference demos, not multi-GPU Jobs pretraining.
 
-The estimates do not include:
-- Data licensing, source review, acquisition, cleaning, deduplication, labelling or native-speaker review.
-- Vision/audio/video/robotics/VLA specialist models and datasets.
-- Instruction tuning, tool-use training, preference optimization and safety tuning.
-- Evaluation infrastructure, red-teaming, inference hosting, monitoring and incident response.
+Full strategy and project sponsor request: [COMPUTE-ACCESS-PLAN.md](../docs/COMPUTE-ACCESS-PLAN.md) and [COMPUTE-SPONSOR-PACKET.md](../docs/COMPUTE-SPONSOR-PACKET.md).
 
-No large training run should start until dataset provenance, architecture, throughput, GPU-hour estimate, checkpoint recovery, safety plan and funding have been reviewed. Falling training loss is not proof of useful intelligence or production readiness.
+## G. Release gates
+
+1. Complete the corpus provenance audit, document deduplication, language/domain coverage and strict split isolation.
+2. Verify tokenizer size, hash and token distribution.
+3. Run 10B architecture instantiation and a short distributed smoke test on funded hardware.
+4. Measure sustained tokens/second, memory, GPU utilization, interconnect, checkpoint time and restart recovery.
+5. Secure the full budget and funded cluster before full pretraining.
+6. Run post-training, modality-specific evaluation, red-team tests and human review.
+
+No full training job has started. A model is not useful or safe just because it has 10B parameters or a falling loss curve.
