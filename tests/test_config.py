@@ -43,3 +43,16 @@ def test_cloudflare_model_defaults_are_split_by_modality(monkeypatch):
     settings = Settings(_env_file=None)
     assert settings.cloudflare_ai_model == "@cf/openai/gpt-oss-120b"
     assert settings.cloudflare_vision_model == "@cf/qwen/qwen3.8-27b"
+
+
+
+def test_jagx_owned_model_endpoint_configuration(monkeypatch):
+    monkeypatch.setenv("JAGX_OWN_MODEL_ENABLED", "true")
+    monkeypatch.setenv("JAGX_OWN_MODEL_BASE_URL", "https://jagx-inference.example.test/v1")
+    monkeypatch.setenv("JAGX_OWN_MODEL_API_KEY", "test-owned-model-key")
+    monkeypatch.setenv("JAGX_OWN_MODEL_ID", "jagwax/JagX-Seed-Model")
+    settings = Settings(_env_file=None)
+    assert settings.jagx_model_enabled is True
+    assert settings.jagx_model_base_url == "https://jagx-inference.example.test/v1"
+    assert settings.jagx_model_api_key == "test-owned-model-key"
+    assert settings.jagx_model_id == "jagwax/JagX-Seed-Model"
