@@ -1,5 +1,3 @@
-import json
-
 import pytest
 
 from scripts.validate_training_data import validate_record
