@@ -1,8 +1,9 @@
 """Prompt formatting and answer-only supervision helpers for JagX experiments."""
 from __future__ import annotations
 
-import re
 from collections.abc import Iterable
+
+import re
 
 
 FINAL_ANSWER_PATTERN = re.compile(r"####\s*([-+]?\d[\d,]*(?:\.\d+)?)")
