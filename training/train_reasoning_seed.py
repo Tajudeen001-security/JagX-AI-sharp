@@ -17,6 +17,7 @@ from pathlib import Path
 from typing import Any
 
 import torch
+from torch.utils.data import WeightedRandomSampler
 from datasets import Dataset, load_dataset
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
 from transformers import (
@@ -30,7 +31,11 @@ from transformers import (
 )
 
 from training.ingest_hf_text import require_source
-from training.reasoning_data import mask_prompt_tokens, render_training_text
+from training.reasoning_data import (
+    mask_prompt_tokens,
+    render_training_text,
+    source_balanced_sample_weights,
+)
 from training.train_from_scratch import build_corpus
 
 
@@ -51,6 +56,26 @@ VOCAB_SIZE = int(os.getenv("JAGX_VOCAB_SIZE", "8192"))
 LAYERS = int(os.getenv("JAGX_REASONING_LAYERS", "8"))
 HIDDEN_SIZE = int(os.getenv("JAGX_REASONING_HIDDEN_SIZE", "512"))
 ATTENTION_HEADS = int(os.getenv("JAGX_REASONING_ATTENTION_HEADS", "8"))
+
+
+class SourceBalancedTrainer(Trainer):
+    """Draw a controlled share of training examples from each approved source."""
+
+    def __init__(self, *args, sample_weights: list[float], **kwargs):
+        self.sample_weights = torch.as_tensor(sample_weights, dtype=torch.double)
+        super().__init__(*args, **kwargs)
+
+    def _get_train_sampler(self, train_dataset=None):
+        dataset = train_dataset if train_dataset is not None else self.train_dataset
+        if dataset is None:
+            return None
+        if len(dataset) != len(self.sample_weights):
+            raise ValueError("Source sampling weights do not match the encoded training dataset.")
+        return WeightedRandomSampler(
+            self.sample_weights,
+            num_samples=len(dataset),
+            replacement=True,
+        )
 
 
 def _example(prompt: str, answer: str, source_id: str, license_id: str, domain: str) -> dict[str, str]:
@@ -277,6 +302,20 @@ def main() -> int:
     args.output_dir.mkdir(parents=True, exist_ok=True)
     print("Loading pinned datasets and assembling JagX reasoning curriculum...", flush=True)
     train_examples, validation_examples, manifest = load_reasoning_examples()
+    target_source_mix = {
+        GSM8K_SOURCE_ID: 0.55,
+        MBPP_SOURCE_ID: 0.15,
+        "jagx-original": 0.30,
+    }
+    sample_weights, normalized_source_mix = source_balanced_sample_weights(
+        (item["source_id"] for item in train_examples),
+        target_source_mix,
+    )
+    manifest["sampling_policy"] = {
+        "method": "weighted random sampling with replacement",
+        "target_source_mix": normalized_source_mix,
+        "purpose": "Prevent the smaller Python source from being overwhelmed by the larger maths source.",
+    }
 
     raw = Tokenizer(models.BPE(unk_token="[UNK]"))
     raw.pre_tokenizer = pre_tokenizers.ByteLevel(add_prefix_space=False)
@@ -379,7 +418,8 @@ def main() -> int:
         label_pad_token_id=-100,
         return_tensors="pt",
     )
-    trainer = Trainer(
+    trainer = SourceBalancedTrainer(
+        sample_weights=sample_weights,
         model=model,
         args=training_args,
         train_dataset=train_dataset,
@@ -416,6 +456,7 @@ def main() -> int:
         "train_examples": len(train_examples),
         "validation_examples": len(validation_examples),
         "train_source_counts": manifest["train_source_counts"],
+        "sampling_policy": manifest["sampling_policy"],
         "validation_source_counts": manifest["validation_source_counts"],
         "train_domain_counts": manifest["train_domain_counts"],
         "validation_domain_counts": manifest["validation_domain_counts"],
