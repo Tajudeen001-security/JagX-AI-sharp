@@ -127,6 +127,27 @@ On 25 December 2026, the public GitHub Actions CPU workflow completed 80 steps f
 
 The GitHub artifact expires on 1 January 2027. Download it before then if you need a local copy. It was not uploaded to the Hugging Face model repository.
 
+## JagX reasoning and coding prototype (new Kaggle stage)
+
+The Kaggle notebook now runs `training/train_reasoning_seed.py`, a larger approximately **30M-parameter** GPT-2-style decoder initialized entirely from random weights. It is a targeted supervised experiment, not the 10B base model.
+
+The training mix is limited to:
+- **GSM8K main/train**, pinned to revision `740312add88f781978c0658806c59bc2815b9866` (MIT), plus a deterministic 5% holdout of that training split for validation.
+- **MBPP full/train**, pinned to revision `4bb6404fdc6cacfda99d4ac4205087b89d32030c` (CC BY 4.0), with its official validation split used only for validation.
+- JagX-authored seed examples, deterministically split 92/8 between training and validation.
+
+The trainer checks each source against `training/data-sources.json` before loading. It learns a tokenizer from the training split only, masks user/prompt tokens from the loss, and computes loss on assistant answers. It does not load pretrained weights, use teacher-model outputs, or ingest the official GSM8K/MBPP test splits.
+
+The notebook runs 1,000 optimizer steps by default and then scores 100 examples from the untouched GSM8K `main/test` split. This score is a narrow diagnostic, not a general intelligence benchmark. The MBPP test split is also kept untouched; generated Python is not executed inside the Kaggle notebook.
+
+Run directly on Kaggle with the supplied notebook:
+- [Reasoning/coding trainer](train_reasoning_seed.py)
+- [Held-out maths evaluation](evaluate_reasoning_seed.py)
+- [Prompt masking and answer parser](reasoning_data.py)
+- [Pinned dataset provenance](data-sources.json)
+
+A successful run still does not produce a broadly capable assistant. The corpus is tiny compared with a foundation-model pretraining corpus, the model is small, and GSM8K/MBPP cover only elementary multi-step maths and entry-level Python. Use the report to decide what to expand next; do not infer intelligence from lower training loss alone.
+
 ## Run the free Kaggle seed experiment
 
 The importable Kaggle notebook is [JagX-Seed-Kaggle-GPU.ipynb](kaggle/JagX-Seed-Kaggle-GPU.ipynb). It uses Kaggle's free P100 GPU where available, runs a bounded 11.5M-parameter random-initialization smoke test, saves locally, and does not require HF_TOKEN or upload credentials. The notebook has not been executed on a connected Kaggle account yet. This is **not** 10B training and does not produce a production assistant. To connect its source and send run reports back to the GitHub repository for ChatGPT inspection, follow [Kaggle-to-ChatGPT connection guide](../docs/KAGGLE-CHATGPT-CONNECTION.md).
