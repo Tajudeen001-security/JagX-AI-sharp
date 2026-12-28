@@ -1,8 +1,10 @@
 """Prompt formatting and answer-only supervision helpers for JagX experiments."""
 from __future__ import annotations  # noqa: I001
 
+import math
 import re
-from collections.abc import Iterable
+from collections import Counter
+from collections.abc import Iterable, Mapping
 
 
 FINAL_ANSWER_PATTERN = re.compile(r"####\s*([-+]?\d[\d,]*(?:\.\d+)?)")
@@ -35,6 +37,24 @@ def mask_prompt_tokens(input_ids: Iterable[int], prompt_token_count: int) -> lis
     labels = token_ids.copy()
     labels[:prompt_token_count] = [-100] * prompt_token_count
     return labels
+
+
+def source_balanced_sample_weights(
+    source_ids: Iterable[str], target_mix: Mapping[str, float]
+) -> tuple[list[float], dict[str, float]]:
+    """Weight examples so each approved source gets its requested share of training draws."""
+    ids = list(source_ids)
+    counts = Counter(ids)
+    if not ids:
+        raise ValueError("At least one source ID is required.")
+    if set(counts) != set(target_mix):
+        raise ValueError("Target mix keys must exactly match the sources in the training set.")
+    if any(not math.isfinite(value) or value <= 0 for value in target_mix.values()):
+        raise ValueError("Every target source share must be finite and positive.")
+    total = sum(target_mix.values())
+    normalized = {source: share / total for source, share in target_mix.items()}
+    weights = [normalized[source] / counts[source] for source in ids]
+    return weights, normalized
 
 
 def extract_gsm8k_final_answer(text: str) -> str | None:
