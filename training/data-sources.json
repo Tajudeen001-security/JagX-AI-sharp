@@ -12,7 +12,7 @@
       "public-domain",
       "cc-by-sa-4.0"
     ],
-    "notes": "The allowlist is a project gate, not legal advice. Verify each dataset and underlying work license, attribution duties, commercial rights, privacy, consent and applicable law before admitting a source. CC BY-SA 4.0 remains conditional: document attribution and share-alike obligations and obtain legal review before source approval. An allowlisted license does not make a source approved."
+    "notes": "The allowlist is a project gate, not legal advice. Verify each dataset and underlying work license, attribution duties, commercial rights, privacy, consent and applicable law before admitting a source. CC BY-SA 4.0 remains conditional: document attribution and share-alike obligations and obtain legal review before source approval. An allowlisted license does not make a source approved. Selected sources may be approved only for the exact repository revision, configuration and splits recorded on their source entry; preserve attribution and do not use held-out test data for training."
   },
   "sources": [
     {
@@ -21,6 +21,64 @@
       "rights_status": "project-authored",
       "status": "approved",
       "description": "Material specifically authored for JagX training and reviewed for inclusion. Must not include private user conversations or third-party copied content."
+    },
+    {
+      "source_id": "openai-gsm8k-main",
+      "repository": "openai/gsm8k",
+      "revision_policy": "full commit SHA only",
+      "approved_revisions": [
+        "740312add88f781978c0658806c59bc2815b9866"
+      ],
+      "license": "mit",
+      "rights_status": "dataset card declares MIT; upstream openai/grade-school-math LICENSE verified as MIT",
+      "status": "approved",
+      "approved_scope": {
+        "config": "main",
+        "training_splits": [
+          "train"
+        ],
+        "validation_splits": [
+          "train-derived deterministic 5% holdout"
+        ],
+        "test_splits": [
+          "test"
+        ],
+        "excluded_configs": [
+          "socratic"
+        ]
+      },
+      "intended_use": "human-authored multi-step grade-school maths instruction tuning; not broad base pretraining",
+      "attribution": "Cobbe et al. (2021), Training Verifiers to Solve Math Word Problems, arXiv:2110.14168. Include the MIT license and OpenAI 2021 copyright notice with dataset copies or substantial portions.",
+      "quality_notes": "Dataset card reports 1.7% residual disagreements in a reviewed sample and warns subtle errors may remain. Keep test split held out; monitor answer quality and benchmark contamination."
+    },
+    {
+      "source_id": "google-mbpp-full",
+      "repository": "google-research-datasets/mbpp",
+      "revision_policy": "full commit SHA only",
+      "approved_revisions": [
+        "4bb6404fdc6cacfda99d4ac4205087b89d32030c"
+      ],
+      "license": "cc-by-4.0",
+      "rights_status": "dataset card declares CC BY 4.0 and identifies human crowdsourcing; include attribution and license link",
+      "status": "approved",
+      "approved_scope": {
+        "config": "full",
+        "training_splits": [
+          "train"
+        ],
+        "validation_splits": [
+          "validation"
+        ],
+        "test_splits": [
+          "test"
+        ],
+        "excluded_splits": [
+          "prompt"
+        ]
+      },
+      "intended_use": "human-authored entry-level Python code instruction tuning; not broad software-engineering pretraining",
+      "attribution": "Austin et al. (2021), Program Synthesis with Large Language Models, arXiv:2108.07732. Attribute Google Research and link to CC BY 4.0.",
+      "quality_notes": "The dataset contains only a small number of beginner Python problems. Do not execute generated code in the Kaggle notebook; use a separate isolated sandbox for code evaluation."
     }
   ],
   "pending_source_candidates": [
