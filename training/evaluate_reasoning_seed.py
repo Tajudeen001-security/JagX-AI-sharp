@@ -1,5 +1,5 @@
 """Evaluate the JagX reasoning seed on a held-out GSM8K test sample."""
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 import argparse
 import json
