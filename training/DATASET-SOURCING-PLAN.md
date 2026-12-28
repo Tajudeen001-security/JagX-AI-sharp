@@ -63,3 +63,17 @@ Base-model next-token pretraining, supervised instruction tuning, preference opt
 8. Keep held-out evaluations from the pretraining corpus and track data hashes/manifests for every run.
 
 The source registry presently approves only original JagX-authored data. The pending candidates listed here are a research shortlist, not training permission or legal advice.
+
+
+## Approved limited-scope sources for the Kaggle reasoning prototype
+
+Reviewed 28 December 2026. The following sources are approved only for the exact pinned revision, configuration and splits recorded in `training/data-sources.json`; approval does not extend to other versions or configurations.
+
+| Source | Verified license and provenance | Approved use | Held-out restrictions |
+|---|---|---|---|
+| [OpenAI GSM8K](https://huggingface.co/datasets/openai/gsm8k) | MIT dataset card; upstream `openai/grade-school-math` repository includes an MIT LICENSE. Problems and solutions were collected from human workers. | `main/train` only for multi-step grade-school maths instruction training. Preserve the OpenAI 2021 copyright notice, MIT text and paper citation. | A deterministic 5% holdout is used for validation. The official `main/test` split is used only by the separate GSM8K evaluator. Do not ingest the `socratic` configuration because its subquestions were generated with a separately fine-tuned model. The card reports residual disagreements/ambiguities, so answers still need quality review. |
+| [Google Research MBPP](https://huggingface.co/datasets/google-research-datasets/mbpp) | CC BY 4.0 dataset card; source card describes human-created, crowdsourced Python problems and solutions. | `full/train` only for entry-level Python generation. Preserve attribution to Google Research and the CC BY 4.0 license. | `full/validation` is validation only; `full/test` stays held out. Do not use the `prompt` few-shot split for training. Do not execute model-generated code in the Kaggle notebook. |
+
+These two small sources are suitable for a focused reasoning/coding experiment. They are not a broad general-language pretraining corpus, not evidence of advanced intelligence, and not sufficient for 10B pretraining. Keep their distinct licenses and attribution in the generated dataset manifest and any model card or distribution package. For legal certainty about downstream model distribution, obtain a qualified review of the dataset licenses and applicable rights.
+
+Other candidates remain pending. In particular, do not use MathInstruct as a whole until all 13 component datasets and their source licenses are resolved; do not use model-generated Orca-Math answers if maintaining a no-teacher-output training policy.
