@@ -16,9 +16,9 @@ from collections import Counter
 from pathlib import Path
 from typing import Any
 
-import torch
 from datasets import Dataset, load_dataset
 from tokenizers import Tokenizer, decoders, models, pre_tokenizers, trainers
+import torch
 from transformers import (
     DataCollatorForSeq2Seq,
     GPT2Config,
@@ -178,7 +178,7 @@ def load_reasoning_examples() -> tuple[list[dict[str, str]], list[dict[str, str]
         raise RuntimeError("No independent validation examples were prepared.")
 
     manifest = {
-        "training_method": "supervised fine-tuning from random initialization",
+        "training_method": "supervised instruction training from random initialization",
         "pretrained_checkpoint_loaded": False,
         "teacher_model_outputs_used": False,
         "sources": [
@@ -408,7 +408,7 @@ def main() -> int:
     report = {
         "experiment_id": "jagx-reasoning-coding-seed-v0.2",
         "status": "completed",
-        "training_method": "supervised fine-tuning from random initialization",
+        "training_method": "supervised instruction training from random initialization",
         "pretrained_checkpoint_loaded": False,
         "teacher_model_outputs_used": False,
         "parameter_count": parameter_count,
