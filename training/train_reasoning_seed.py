@@ -4,7 +4,7 @@ This is a supervised capability experiment, not 10B base-model pretraining.
 It uses pinned human-authored GSM8K and MBPP training splits plus JagX-authored
 curriculum examples. No pretrained model or teacher-model output is loaded.
 """
-from __future__ import annotations
+from __future__ import annotations  # noqa: I001
 
 import argparse
 import hashlib
