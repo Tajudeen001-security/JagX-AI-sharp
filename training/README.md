@@ -9,7 +9,7 @@ This programme targets JagX's own approximately **10-billion-parameter** foundat
 - No 10B training job has started; no 10B checkpoint or weights exist.
 - The 11.5M-parameter GPT-2-style script `train_from_scratch.py` is a small pipeline smoke test only. It is not the 10B model or a useful general assistant.
 - The connected Hugging Face account is Free/non-PRO. No Jobs are active, and prior paid Job attempts were rejected with HTTP 402 because the account needs a positive compute-credit balance.
-- The full-scale corpus has not been collected. The source registry currently approves only project-authored material; third-party sources remain pending exact rights review.
+- The full-scale corpus has not been collected. The registry approves GSM8K and MBPP only for the narrow maths/Python prototype, at exact pinned revisions and split scopes; broader third-party corpora remain pending rights and provenance review.
 
 ## Architecture proposal
 
@@ -50,7 +50,7 @@ python -m training.prepare_corpus \
   --source-registry training/data-sources.json
 ~~~
 
-The source registry intentionally contains no approved third-party corpora yet. Add each source only after reviewing its exact dataset and underlying-work terms, attribution, commercial-use rights, consent, privacy, and applicable law. A license allowlist is a screening tool, not legal advice. Do not train on private conversations, credentials, personal records or scraped material with unclear rights.
+The source registry contains limited-scope approvals for GSM8K and MBPP used by the prototype; those approvals do not automatically extend to the 10B base corpus or other revisions/splits. Add further sources only after reviewing exact dataset and underlying-work terms, attribution, commercial-use rights, consent, privacy, and applicable law. A license allowlist is a screening tool, not legal advice. Do not train on private conversations, credentials, personal records or scraped material with unclear rights.
 
 The seed corpus in `train_from_scratch.py` is not representative of the final corpus. Do not scale it by repeating arithmetic prompts or paraphrasing the same tiny dataset. Build broad, high-quality source-reviewed data across reasoning, STEM, programming, code repositories, cybersecurity, technical documentation, business, research, education, African languages, tool use and embodied AI.
 
@@ -136,7 +136,7 @@ The training mix is limited to:
 - **MBPP full/train**, pinned to revision `4bb6404fdc6cacfda99d4ac4205087b89d32030c` (CC BY 4.0), with its official validation split used only for validation.
 - JagX-authored seed examples, deterministically split 92/8 between training and validation.
 
-The trainer checks each source against `training/data-sources.json` before loading. It learns a tokenizer from the training split only, masks user/prompt tokens from the loss, and computes loss on assistant answers. It does not load pretrained weights, use teacher-model outputs, or ingest the official GSM8K/MBPP test splits.
+The trainer checks each source against `training/data-sources.json` before loading. It learns a tokenizer from the training split only, masks user/prompt tokens from the loss, and computes loss on assistant answers. To prevent the larger maths set from overwhelming the small Python set, weighted sampling targets 55% GSM8K, 15% MBPP, and 30% JagX-authored examples; the actual mix is recorded in each run manifest. It does not load pretrained weights, use teacher-model outputs, or ingest the official GSM8K/MBPP test splits.
 
 The notebook runs 1,000 optimizer steps by default and then scores 100 examples from the untouched GSM8K `main/test` split. This score is a narrow diagnostic, not a general intelligence benchmark. The MBPP test split is also kept untouched; generated Python is not executed inside the Kaggle notebook.
 
