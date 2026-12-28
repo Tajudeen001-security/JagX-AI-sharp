@@ -122,6 +122,9 @@ See:
 - Zero-budget compute access plan: docs/ZERO-BUDGET-COMPUTE-ACCESS.md
 - Research compute concept note: docs/RESEARCH-COMPUTE-CONCEPT-NOTE.md
 - Free Kaggle GPU notebook: training/kaggle/JagX-Seed-Kaggle-GPU.ipynb
+- Reasoning/coding training stage: training/train_reasoning_seed.py
+- Held-out maths evaluation: training/evaluate_reasoning_seed.py
+- Dataset rights and pinned revisions: training/data-sources.json
 - Connect Kaggle to ChatGPT: docs/KAGGLE-CHATGPT-CONNECTION.md
 - Architecture: docs/ARCHITECTURE.md
 - Safety boundaries: docs/SAFETY-BOUNDARIES.md
